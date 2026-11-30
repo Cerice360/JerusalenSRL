@@ -31,7 +31,7 @@ describe('entrar sin clave (demo)', () => {
   it('lista roles sin correos ni claves', async () => {
     const r = await llamar('GET', '/api/demo/roles')
     expect(r.estado).toBe(200)
-    expect(r.datos.roles.map((x) => x.rol)).toEqual(['administrador', 'vendedor', 'cortador', 'contador', 'rrhh', 'dueno'])
+    expect(r.datos.roles.map((x) => x.rol)).toEqual(['dueno', 'administrador', 'vendedor', 'cortador', 'contador', 'rrhh'])
     expect(JSON.stringify(r.datos)).not.toMatch(/@|clave|pin/i)
   })
   it('abre sesión con el rol pedido', async () => {
@@ -53,5 +53,18 @@ describe('entrar sin clave (demo)', () => {
   it('rechaza roles desconocidos', async () => {
     expect((await llamar('POST', '/api/demo/entrar', { rol: 'superusuario' })).estado).toBe(422)
     expect((await llamar('POST', '/api/demo/entrar', { rol: 'administrador', email: 'otro@x' })).datos.usuario.email).toBe('nain@jerusalen.demo')
+  })
+})
+
+describe('reiniciar la demo', () => {
+  it('solo administración la reinicia y vuelven los datos de ejemplo', async () => {
+    const dueno = await llamar('POST', '/api/demo/entrar', { rol: 'dueno' })
+    expect((await llamar('POST', '/api/demo/reiniciar', {}, dueno.cookie)).estado).toBe(403)
+    const adm = await llamar('POST', '/api/demo/entrar', { rol: 'administrador' })
+    const r = await llamar('POST', '/api/demo/reiniciar', {}, adm.cookie)
+    expect(r.estado).toBe(200)
+    const otra = await llamar('POST', '/api/demo/entrar', { rol: 'administrador' })
+    const f = await llamar('GET', '/api/finanzas/resumen', undefined, otra.cookie)
+    expect(f.datos.negocios.map((n) => n.nombre)).toEqual(['Mármol (Jerusalén SRL)', 'Ganadería'])
   })
 })
