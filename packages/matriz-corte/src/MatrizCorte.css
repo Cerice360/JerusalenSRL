@@ -1,101 +1,99 @@
 /*
- * Matriz de corte — estética mármol / oro.
- * Todo queda dentro de .mc para no chocar con el resto del ERP.
- * Fuentes: Cinzel (marca), Cormorant Garamond (títulos), Inter (interfaz),
- * IBM Plex Mono (números). Ver README para cargarlas.
+ * Matriz de corte — con los colores de la casa (CERICE 360): verde, crema y piedra.
+ * Todo queda dentro de .mc para no chocar con el resto del ERP. Fuente: Inter (la carga el tema).
  */
 
 .mc {
-  /* Paleta base (modo claro: mármol blanco, granito y caliza dorada) */
-  --mc-fondo: #f5f3ef;
-  --mc-superficie: #fdfcfa;
-  --mc-superficie-suave: #efece6;
-  --mc-texto: #1c1c1e;
-  --mc-texto-2: #5a5d61;
-  --mc-borde: #e2ddd4;
-  --mc-borde-fuerte: #cfc8bb;
-  --mc-oro: #c9a86a;
-  --mc-oro-texto: #7a5a1f;
-  --mc-oro-suave: #f1e8d6;
-  --mc-primario: #1c1c1e;
-  --mc-primario-texto: #fdfcfa;
-  --mc-foco: #9c7d43;
-  --mc-peligro: #a63d2f;
-  --mc-ok: #2f7d5b;
-  --mc-radio: 4px;
-  --mc-sombra: 0 1px 0 rgba(28, 28, 30, 0.04), 0 10px 30px -12px rgba(28, 28, 30, 0.18);
+  --mc-fondo: #f7f4ea;
+  --mc-superficie: #ffffff;
+  --mc-superficie-suave: #f3f6ef;
+  --mc-texto: #13241a;
+  --mc-texto-2: #55605a;
+  --mc-borde: #e2e6dc;
+  --mc-borde-fuerte: #c3cdbd;
+  --mc-oro: #0b4a22;
+  --mc-oro-texto: #0b4a22;
+  --mc-oro-suave: #edf3e7;
+  --mc-primario: #0b4a22;
+  --mc-primario-texto: #ffffff;
+  --mc-foco: #60971f;
+  --mc-peligro: #a8231c;
+  --mc-ok: #2e7d46;
+  --mc-radio: 8px;
+  --mc-sombra: 0 1px 2px rgba(11, 74, 34, .05), 0 6px 20px -10px rgba(11, 74, 34, .18);
 
   /* Colores del lienzo (los lee dibujo.js) */
-  --mc-lienzo: #e9e5dd;
-  --mc-plancha: #fbfaf7;
-  --mc-plancha-borde: #1c1c1e;
-  --mc-linea-menor: rgba(28, 28, 30, 0.07);
-  --mc-linea-media: rgba(28, 28, 30, 0.17);
-  --mc-linea-mayor: rgba(156, 125, 67, 0.6);
-  --mc-regla: #5a5d61;
-  --mc-vendido: #2f7d5b;
-  --mc-retazo: #a87b22;
-  --mc-merma: #a63d2f;
+  --mc-lienzo: #ebe8de;
+  --mc-plancha: #fdfbf4;
+  --mc-plancha-borde: #13241a;
+  --mc-linea-menor: rgba(19, 36, 26, 0.06);
+  --mc-linea-media: rgba(19, 36, 26, 0.16);
+  --mc-linea-mayor: rgba(11, 74, 34, 0.45);
+  --mc-regla: #55605a;
+  --mc-vendido: #2e7d46;
+  --mc-retazo: #b4884a;
+  --mc-merma: #a8231c;
   --mc-relleno-alfa: 0.26;
-  --mc-texto-corte: #1c1c1e;
-  --mc-fondo-etiqueta: rgba(253, 252, 250, 0.9);
-  --mc-seleccion: #c9a86a;
+  --mc-texto-corte: #13241a;
+  --mc-fondo-etiqueta: rgba(253, 251, 244, 0.92);
+  --mc-seleccion: #60971f;
   --mc-invalido: #c0392b;
-  --mc-tag-fondo: #1c1c1e;
-  --mc-tag-texto: #fdfcfa;
+  --mc-tag-fondo: #13241a;
+  --mc-tag-texto: #fdfbf4;
 
-  --mc-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --mc-grabado: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-  --mc-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mc-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mc-serif: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mc-grabado: var(--mc-serif);
+  --mc-sans: var(--mc-serif);
+  --mc-mono: var(--mc-serif);
 
   color-scheme: light;
   box-sizing: border-box;
   background: var(--mc-fondo);
   color: var(--mc-texto);
   font: 15px/1.5 var(--mc-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   border: 1px solid var(--mc-borde);
   border-radius: calc(var(--mc-radio) * 2);
   padding: clamp(12px, 2vw, 22px);
 }
 
-/* Modo noche: granito oscuro con oro cálido */
+/* Modo noche */
 .mc[data-tema='noche'] {
-  --mc-fondo: #111113;
-  --mc-superficie: #1a1a1d;
-  --mc-superficie-suave: #232327;
-  --mc-texto: #f2efe9;
-  --mc-texto-2: #b9b3a8;
-  --mc-borde: #2f2f34;
-  --mc-borde-fuerte: #45454c;
-  --mc-oro: #d8b878;
-  --mc-oro-texto: #e2c58c;
-  --mc-oro-suave: #2d2618;
-  --mc-primario: #d8b878;
-  --mc-primario-texto: #16130d;
-  --mc-foco: #e2c58c;
-  --mc-peligro: #ec8a7a;
-  --mc-ok: #6fcf9f;
+  --mc-fondo: #0d1611;
+  --mc-superficie: #142019;
+  --mc-superficie-suave: #1b2a21;
+  --mc-texto: #eef2e8;
+  --mc-texto-2: #a9b6ac;
+  --mc-borde: #26372c;
+  --mc-borde-fuerte: #36493c;
+  --mc-oro: #8fcb9f;
+  --mc-oro-texto: #9ed4ad;
+  --mc-oro-suave: #1d3326;
+  --mc-primario: #8fcb9f;
+  --mc-primario-texto: #0b1f13;
+  --mc-foco: #a6d36b;
+  --mc-peligro: #f39a8f;
+  --mc-ok: #7fd197;
   --mc-sombra: 0 1px 2px rgba(0, 0, 0, 0.5);
 
-  --mc-lienzo: #0b0b0d;
-  --mc-plancha: #26262a;
-  --mc-plancha-borde: #d8b878;
-  --mc-linea-menor: rgba(242, 239, 233, 0.06);
-  --mc-linea-media: rgba(242, 239, 233, 0.15);
-  --mc-linea-mayor: rgba(216, 184, 120, 0.5);
-  --mc-regla: #b9b3a8;
-  --mc-vendido: #5cc293;
-  --mc-retazo: #e0b45e;
-  --mc-merma: #ef7f6c;
+  --mc-lienzo: #09110c;
+  --mc-plancha: #1f2c24;
+  --mc-plancha-borde: #8fcb9f;
+  --mc-linea-menor: rgba(238, 242, 232, 0.06);
+  --mc-linea-media: rgba(238, 242, 232, 0.14);
+  --mc-linea-mayor: rgba(143, 203, 159, 0.45);
+  --mc-regla: #a9b6ac;
+  --mc-vendido: #7fd197;
+  --mc-retazo: #d9ad6c;
+  --mc-merma: #f39a8f;
   --mc-relleno-alfa: 0.24;
-  --mc-texto-corte: #f2efe9;
-  --mc-fondo-etiqueta: rgba(17, 17, 19, 0.82);
-  --mc-seleccion: #f3dca8;
+  --mc-texto-corte: #eef2e8;
+  --mc-fondo-etiqueta: rgba(13, 22, 17, 0.85);
+  --mc-seleccion: #b6dc7a;
   --mc-invalido: #ff6b5a;
-  --mc-tag-fondo: #f2efe9;
-  --mc-tag-texto: #111113;
+  --mc-tag-fondo: #eef2e8;
+  --mc-tag-texto: #0d1611;
 
   color-scheme: dark;
 }
@@ -140,7 +138,7 @@
   margin: 0;
   font: 600 11px/1.2 var(--mc-sans);
   letter-spacing: 0.18em;
-  text-transform: uppercase;
+  
   color: var(--mc-oro-texto);
 }
 .mc-titulo {
@@ -529,7 +527,7 @@
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
+  
   color: var(--mc-texto-2);
 }
 .mc-tabla .mc-der {

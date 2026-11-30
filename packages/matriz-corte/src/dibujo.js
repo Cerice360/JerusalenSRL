@@ -7,7 +7,7 @@
  */
 import { area, formatearNumero, profundidad } from './geometria.js'
 
-const FUENTE_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace'
+const FUENTE_MONO = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
 /** Lee los colores del tema desde las variables CSS del contenedor. */
 export function leerColores(elemento) {

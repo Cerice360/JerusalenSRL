@@ -53,7 +53,7 @@ export default function Finanzas() {
         <span className="fila" style={{ flexWrap: 'nowrap' }}>
           <button type="button" className="boton boton-chico" onClick={(e) => { e.stopPropagation(); setHistorial(m) }}>Historial</button>
           {escribir && m.estado === 'vigente' ? <>
-            <button type="button" className="boton boton-chico" onClick={(e) => { e.stopPropagation(); setCorregir(m) }}><Icono nombre="editar" /> Corregir</button>
+            <button type="button" className="boton boton-chico" onClick={(e) => { e.stopPropagation(); setCorregir(m) }}>Corregir</button>
             <button type="button" className="boton boton-chico boton-peligro" onClick={(e) => { e.stopPropagation(); setMotivo(''); setAnular(m) }}>Anular</button>
           </> : null}
         </span>
@@ -74,7 +74,7 @@ export default function Finanzas() {
           <span>Mes</span>
           <div className="selector-mes">
             <button type="button" className="boton boton-icono" onClick={() => setMes(sumarMes(mes, -1))} aria-label="Mes anterior"><Icono nombre="atras" /></button>
-            <strong>{formatearMes(mes)}</strong>
+            <strong>{formatearMes(mes).replace(/^./, (c) => c.toUpperCase())}</strong>
             <button type="button" className="boton boton-icono" onClick={() => setMes(sumarMes(mes, 1))} aria-label="Mes siguiente" style={{ transform: 'scaleX(-1)' }}><Icono nombre="atras" /></button>
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function Finanzas() {
       <p className="suave" style={{ fontSize: 13 }}>Las ventas y egresos del mármol entran solos desde el ERP; aquí se cargan los demás (ganadería, préstamos, alquileres…). Lo que se repite se muestra como su equivalente por mes.</p>
 
       <ErrorCarga error={lista.error} reintentar={lista.recargar} />
-      {lista.cargando && !lista.datos ? <Cargando /> : <Tabla columnas={columnas} filas={lista.datos ?? []} vacio="No hay movimientos en este mes." etiqueta="Movimientos del mes" />}
+      {lista.cargando && !lista.datos ? <Cargando /> : <div className="tabla-finanzas"><Tabla columnas={columnas} filas={lista.datos ?? []} vacio="No hay movimientos en este mes." etiqueta="Movimientos del mes" /></div>}
 
       {nuevo ? <RegistrarMovimiento alCerrar={() => setNuevo(false)} alGuardar={lista.recargar} /> : null}
       {corregir ? <RegistrarMovimiento movimiento={corregir} alCerrar={() => setCorregir(null)} alGuardar={lista.recargar} /> : null}

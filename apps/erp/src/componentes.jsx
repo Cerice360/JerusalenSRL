@@ -227,10 +227,10 @@ export function Campo({ etiqueta, como = 'input', ayuda, error, className = '', 
 }
 
 const CLASE_ESTADO = {
-  borrador: '', enviada: 'insignia-oro', aceptada: 'insignia-alerta', convertida: 'insignia-ok', vencida: '', rechazada: 'insignia-peligro',
+  borrador: '', enviada: 'insignia-acento', aceptada: 'insignia-alerta', convertida: 'insignia-ok', vencida: '', rechazada: 'insignia-peligro',
   vigente: 'insignia-ok', anulada: 'insignia-peligro', pagada: 'insignia-ok', parcial: 'insignia-alerta', pendiente: 'insignia-peligro',
-  disponible: 'insignia-ok', en_corte: 'insignia-oro', agotada: '', recortado: 'insignia-oro', usado: '',
-  cotizado: '', en_produccion: 'insignia-oro', colocado: 'insignia-ok', cancelado: 'insignia-peligro',
+  disponible: 'insignia-ok', en_corte: 'insignia-acento', agotada: '', recortado: 'insignia-acento', usado: '',
+  cotizado: '', en_produccion: 'insignia-acento', colocado: 'insignia-ok', cancelado: 'insignia-peligro',
   urgente: 'insignia-peligro', pronto: 'insignia-alerta', ok: 'insignia-ok', bajo: 'insignia-peligro', justo: 'insignia-alerta',
   moda: 'insignia-ok', en_caida: 'insignia-peligro', estable: '',
 }

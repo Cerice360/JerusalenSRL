@@ -156,3 +156,7 @@ a.celda:hover { background: var(--acento-suave); }
 .lista-simple li > :first-child { min-width: 0; flex: 1; }
 .lista-simple .num { white-space: nowrap; }
 .plata-fila strong { font-size: 15px; white-space: nowrap; }
+.selector-mes strong { text-transform: none; }
+.tabla-finanzas td:nth-child(3) { min-width: 240px; }
+.tabla-finanzas td:nth-child(2) { min-width: 120px; }
+.tabla-finanzas td:last-child .boton { min-height: 32px; padding: 0 10px; }

@@ -8,7 +8,7 @@ Componente React del ERP (ya integrado en «Planchas y cortes», conectado a `GE
 ```
 packages/matriz-corte/src/
 ├── MatrizCorte.jsx      Componente (canvas, zoom, mouse y dedo, panel)
-├── MatrizCorte.css      Estilos mármol/oro, modo claro y modo noche (todo dentro de .mc)
+├── MatrizCorte.css      Estilos con los colores de la casa (verde, crema y piedra), modo claro y noche (todo dentro de .mc)
 ├── geometria.js         Lógica pura: rectángulos, validaciones, resumen, historial, JSON
 ├── dibujo.js            Dibujo en <canvas> (solo lo visible)
 ├── api.js               GET/POST /api/planchas/:id/cortes
@@ -34,11 +34,7 @@ No usa librerías nuevas: solo React, que el repo ya tiene. El componente pesa u
 ## Integrarlo
 
 1. Copiar `packages/matriz-corte/src/` donde corresponda, por ejemplo en `packages/ui/matriz-corte/` o en `apps/erp/src/modulos/`.
-2. Cargar las fuentes una sola vez en el `index.html` de la app:
-
-```html
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" />
-```
+2. La fuente Inter y los colores ya los carga el tema del ERP (`packages/ui/src/tema.css`); no hace falta nada más.
 
 3. Usarlo así:
 
