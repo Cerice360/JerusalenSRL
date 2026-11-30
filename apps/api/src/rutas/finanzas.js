@@ -45,7 +45,7 @@ export function numeroBo(n) {
   const [ent, dec] = Math.abs(v).toFixed(2).split('.')
   return (v < 0 ? '−' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec === '00' ? '' : `,${dec}`)
 }
-const usd = (n) => `${numeroBo(n)} USD`
+const usd = (n) => `USD ${numeroBo(Math.round(n))}`
 const montoTexto = (m) => `${numeroBo(m.monto)} ${m.moneda}`
 
 /** «Nain registró un gasto de 2.000 USD en Ganadería» */

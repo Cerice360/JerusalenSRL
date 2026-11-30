@@ -1,70 +1,52 @@
-// Textos y cálculos del panel del dueño (puros, probados con Vitest).
-import { bsParaVoz, formatearBs, formatearMes, formatearNumero, formatearUnidad, sumarMes } from '@ui/formatos.js'
+// Textos del panel de Don Emiliano (puros, probados con Vitest). Todo en dólares, en palabras simples.
+import { formatearMes, formatearNumero, formatearUSD, sumarMes, usdParaVoz } from '@ui/formatos.js'
 
-export function saludo(hora) {
-  if (hora < 12) return 'Buenos días'
-  if (hora < 19) return 'Buenas tardes'
-  return 'Buenas noches'
-}
+const nombreMes = (mes) => formatearMes(mes).split(' de ')[0]
 
-/** «12 % más que octubre» / «5 % menos que octubre» / null */
-export function textoVariacion(pct, mes) {
+/** Monto grande: «USD 8.471» (sin centavos, con signo si es negativo). */
+export const plata = (n) => `${n < 0 ? '− ' : ''}${formatearUSD(Math.abs(Number(n) || 0), { entero: true })}`
+
+/** «Sube 12 % frente a octubre» · «Baja 5 % frente a los mismos días de octubre» · null */
+export function textoVariacion(pct, mes, { mismosDias = false } = {}) {
   if (pct == null || !Number.isFinite(pct)) return null
-  const anterior = formatearMes(sumarMes(mes, -1)).split(' de ')[0]
-  if (Math.abs(pct) < 0.5) return { texto: `Igual que ${anterior}`, sube: null }
-  return { texto: `${formatearNumero(Math.abs(pct), 0)} % ${pct > 0 ? 'más' : 'menos'} que ${anterior}`, sube: pct > 0 }
+  const contra = `${mismosDias ? 'los mismos días de ' : ''}${nombreMes(sumarMes(mes, -1))}`
+  if (Math.abs(pct) < 0.5) return { texto: `Igual que en ${contra}`, sube: null }
+  return { texto: `${pct > 0 ? 'Sube' : 'Baja'} ${formatearNumero(Math.abs(pct), 0)} % frente a ${contra}`, sube: pct > 0 }
 }
 
-/** Interpretación simple de la merma. */
-export function nivelMerma(pct) {
-  if (pct >= 12) return { texto: 'Alta', nivel: 'peligro' }
-  if (pct >= 8) return { texto: 'Un poco alta', nivel: 'alerta' }
-  return { texto: 'Normal', nivel: 'ok' }
+export const FRECUENCIA_TEXTO = {
+  unico: 'Una vez',
+  semanal: 'Cada semana',
+  mensual: 'Cada mes',
+  trimestral: 'Cada 3 meses',
+  anual: 'Cada año',
 }
 
-/** «De cada 10, cierra 5» */
-export function deCadaDiez(pct) {
-  return `De cada 10, cierra ${Math.round((Number(pct) || 0) / 10)}`
+/** Para lo que se repite con otra frecuencia: «USD 960 cada 3 meses = USD 320 por mes». */
+export function textoEquivalente(item) {
+  if (!item || item.frecuencia === 'unico' || item.frecuencia === 'mensual' || item.equivalenteMensual == null) return null
+  const cada = { semanal: 'cada semana', trimestral: 'cada 3 meses', anual: 'cada año' }[item.frecuencia]
+  return `${formatearUSD(item.montoOriginalUsd, { entero: true })} ${cada} = ${formatearUSD(item.equivalenteMensual, { entero: true })} por mes`
 }
 
-export function textoCompra(c) {
-  const u = formatearUnidad(c.unidad)
-  return `${formatearNumero(c.comprar, 0)} ${u} de ${c.material}`
-}
-
-/** Lo que dice el botón «Escuchar» de cada tarjeta. */
-export function textosVoz(d) {
-  const mes = formatearMes(d.mes).split(' de ')[0]
-  const v = textoVariacion(d.ingresos.variacionPct, d.mes)
-  const gastos = d.gastos.porCategoria.slice(0, 3).map((g) => `${g.nombre}, ${bsParaVoz(g.monto)}`).join('. ')
-  const queda = d.resultado.total
-  return {
-    gane: `En ${mes} vendió ${bsParaVoz(d.ingresos.total)}, en ${d.ingresos.ventas} ventas.${v ? ` Es ${v.texto}${d.ingresos.mesEnCurso ? ', comparando los mismos días' : ''}.` : ''} Le deben ${bsParaVoz(d.porCobrar.total)}.`,
-    gaste: `En ${mes} gastó ${bsParaVoz(d.gastos.total)}. ${gastos}.`,
-    queda: `${queda >= 0 ? 'Le quedan' : 'Perdió'} ${bsParaVoz(Math.abs(queda))}.${d.pendientes?.planilla > 0 ? ` Todavía falta pagar los sueldos del mes, más o menos ${bsParaVoz(d.pendientes.planilla)}. Después de pagarlos ${d.pendientes.resultadoEstimado >= 0 ? 'quedarían' : 'faltarían'} ${bsParaVoz(Math.abs(d.pendientes.resultadoEstimado))}.` : ''}`,
-    produccion: d.produccion.length
-      ? `Lo que más se vendió: ${d.produccion.slice(0, 4).map((p) => `${p.producto}, ${Math.round(p.cantidad)} metros cuadrados`).join('. ')}.`
-      : 'Este mes todavía no hay producción registrada.',
-    mermas: `Se desperdiciaron ${formatearNumero(d.mermas.m2, 1)} metros cuadrados, el ${formatearNumero(d.mermas.porcentaje, 0)} por ciento de lo cortado. Eso es ${nivelMerma(d.mermas.porcentaje).texto.toLowerCase()}.`,
-    comprar: d.compras.length
-      ? `Hay que comprar: ${d.compras.slice(0, 5).map((c) => `${textoCompra(c)}${c.urgencia === 'urgente' ? ', urgente' : ''}`).join('. ')}.`
-      : 'No hace falta comprar nada por ahora.',
-    vendedores: d.vendedores.length
-      ? d.vendedores.map((x) => `${x.nombre} hizo ${x.proformas} proformas y cerró ${x.ventas} ventas.`).join(' ')
-      : 'Este mes no hay proformas.',
+/** Lo que dice «Escuchar»: el resumen del mes en dólares. */
+export function textoVoz(f) {
+  const mes = nombreMes(f.mes)
+  const t = f.totales
+  const partes = [`En ${mes} entraron ${usdParaVoz(t.ingresos)} y salieron ${usdParaVoz(t.gastos)}.`]
+  partes.push(t.neta >= 0 ? `Le quedan ${usdParaVoz(t.neta)}.` : `Está perdiendo ${usdParaVoz(Math.abs(t.neta))}.`)
+  const v = textoVariacion(f.totales.variacionNetaPct, f.mes, { mismosDias: f.mesEnCurso })
+  if (v) partes.push(`${v.texto}.`)
+  for (const n of f.negocios) {
+    if (!n.ingresos.total && !n.gastos.total) continue
+    partes.push(`${n.nombre}: ganó ${usdParaVoz(n.ingresos.total)} y gastó ${usdParaVoz(n.gastos.total)}.`)
   }
+  if (f.mejorPeor?.bien?.length) partes.push(`Lo bueno: ${f.mejorPeor.bien[0]}`)
+  if (f.mejorPeor?.mal?.length) partes.push(`Para mirar: ${f.mejorPeor.mal[0]}`)
+  return partes.join(' ')
 }
 
-export const formatoGrande = (n) => formatearBs(n, { entero: true })
-
-/** Texto para escuchar «Lo mejor y lo peor». */
-export function textoMejorPeor(d) {
-  const mp = d.mejorPeor
-  if (!mp) return ''
-  const partes = []
-  if (mp.producto) partes.push(`El producto que más vendió es ${mp.producto.mejor.nombre} y el que menos, ${mp.producto.peor.nombre}.`)
-  if (mp.sucursal) partes.push(`La sucursal que más vendió es ${mp.sucursal.mejor.nombre.split(' — ')[0]} y la que menos, ${mp.sucursal.peor.nombre.split(' — ')[0]}.`)
-  if (mp.vendedor) partes.push(`El que más vendió es ${mp.vendedor.mejor.nombre} y el que menos, ${mp.vendedor.peor.nombre}.`)
-  if (mp.mes) partes.push(`El mes con más ganancia fue ${formatearMes(mp.mes.mejor.nombre)} y el de menos, ${formatearMes(mp.mes.peor.nombre)}.`)
-  return partes.join(' ')
+/** Une los ingresos y gastos de un negocio en una sola lista para el desglose. */
+export function itemsDesglose(negocio, tipo) {
+  return (tipo === 'gastos' ? negocio.gastos.items : negocio.ingresos.items).slice().sort((a, b) => b.monto - a.monto)
 }

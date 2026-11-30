@@ -1,12 +1,17 @@
-// Panel del dueño: una sola pantalla, letra grande, sin menús, solo lectura.
+// Panel de Don Emiliano: sus finanzas de todos los negocios en una sola pantalla.
+// Letra grande, pocos botones, sin palabras técnicas. Solo lectura.
+// Lo que Nain carga en el ERP aparece al instante (avisos en vivo por SSE; si se cortan, consulta cada 15 s).
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarrasH } from '@ui/graficos.jsx'
-import { formatearBs, formatearMes, formatearNumero, formatearUnidad, sumarMes } from '@ui/formatos.js'
+import { Dona } from '@ui/dona.jsx'
+import { MarcaJerusalen, PieCerice } from '@ui/marca.jsx'
+import { formatearFecha, formatearMes, formatearNumero, MESES, sumarMes } from '@ui/formatos.js'
 import MarmolFondo from '@ui/MarmolFondo.jsx'
 import { api } from './api.js'
 import { resumenDemo } from './datosDemo.js'
-import { Desglose, MejorPeor } from './Desglose.jsx'
-import { deCadaDiez, formatoGrande, nivelMerma, saludo, textoCompra, textoMejorPeor, textoVariacion, textosVoz } from './calculos.js'
+import { Desglose } from './Desglose.jsx'
+import { DetalleMarmol } from './DetalleMarmol.jsx'
+import { plata, textoVariacion, textoVoz } from './calculos.js'
+import { I, Icono } from './iconos.jsx'
 
 const hayVoz = typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -23,25 +28,10 @@ function hablar(texto, alTerminar) {
   window.speechSynthesis.speak(u)
 }
 
-function Icono({ d, grande }) {
-  return (
-    <svg className={grande ? 'ico ico-grande' : 'ico'} viewBox="0 0 24 24" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  )
-}
-const I = {
-  altavoz: 'M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
-  parar: 'M7 7h10v10H7z',
-  izq: 'M15 5l-7 7 7 7',
-  der: 'M9 5l7 7-7 7',
-  sol: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-  luna: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
-  sube: 'M12 19V5M5 12l7-7 7 7',
-  baja: 'M12 5v14M5 12l7 7 7-7',
-  alerta: 'M12 3 2 20h20L12 3zM12 10v4M12 17h.01',
-  ok: 'M5 12l5 5 9-10',
-  borrar: 'M21 5H8l-6 7 6 7h13zM12 9l6 6M18 9l-6 6',
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const fechaLarga = (f) => {
+  const [a, m, d] = f.split('-').map(Number)
+  return `${DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]} ${d} de ${MESES[m - 1]}`
 }
 
 // ───────────────────────── Ingreso con PIN ─────────────────────────
@@ -65,8 +55,8 @@ function Ingreso({ alEntrar, alDemo, alSinPin, error, ocupado }) {
 
   return (
     <main className="ingreso">
-      <p className="marca-grande">JERUSALÉN</p>
-      <h1>Escriba su clave</h1>
+      <MarcaJerusalen sub="Mis negocios" tamano={44} />
+      <h1>Ponga su número secreto</h1>
       <div className="puntos" aria-label={`${pin.length} números escritos`} role="status">
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={i < pin.length ? 'lleno' : ''} />)}
       </div>
@@ -84,28 +74,91 @@ function Ingreso({ alEntrar, alDemo, alSinPin, error, ocupado }) {
         </button>
       </div>
       {alSinPin ? (
-        <button type="button" className="boton-sin-pin" onClick={alSinPin} disabled={ocupado}>Entrar sin PIN (demo)</button>
+        <button type="button" className="boton-sin-pin" onClick={alSinPin} disabled={ocupado}>Entrar como dueño sin número (demo)</button>
       ) : null}
-      <button type="button" className="enlace-demo" onClick={alDemo}>Ver con datos de ejemplo</button>
+      <button type="button" className="enlace-demo" onClick={alDemo}>Mirar con números de ejemplo</button>
+      <PieCerice />
     </main>
   )
 }
 
-// ───────────────────────── Tarjetas ─────────────────────────
+// ───────────────────────── Piezas del panel ─────────────────────────
 
-function Tarjeta({ titulo, texto, hablando, alEscuchar, children, clase = '' }) {
+function Resultado({ f }) {
+  const t = f.totales
+  const v = textoVariacion(t.variacionNetaPct, f.mes, { mismosDias: f.mesEnCurso })
+  const positivo = t.neta >= 0
   return (
-    <section className={`tarjeta-d ${clase}`} aria-labelledby={`t-${titulo}`}>
-      <div className="tarjeta-d-cabecera">
-        <h2 id={`t-${titulo}`}>{titulo}</h2>
-        {hayVoz ? (
-          <button type="button" className="boton-escuchar" onClick={alEscuchar} aria-pressed={hablando}>
-            <Icono d={hablando ? I.parar : I.altavoz} /> {hablando ? 'Parar' : 'Escuchar'}
-          </button>
-        ) : null}
+    <section className={`resultado ${positivo ? 'positivo' : 'negativo'}`} aria-label="Lo que le queda este mes">
+      <p className="resultado-titulo">{positivo ? 'Este mes le quedan' : 'Este mes está perdiendo'}</p>
+      <p className="resultado-monto">{plata(Math.abs(t.neta))}</p>
+      {v ? (
+        <p className={`resultado-variacion ${v.sube === true ? 'sube' : v.sube === false ? 'baja' : ''}`}>
+          {v.sube != null ? <Icono d={v.sube ? I.sube : I.baja} /> : null} {v.texto}
+          <small> (antes: {plata(t.anterior.neta)})</small>
+        </p>
+      ) : null}
+      <div className="resultado-partes">
+        <p><span>Entró</span><strong className="gana">{plata(t.ingresos)}</strong></p>
+        <p className="menos" aria-hidden="true">−</p>
+        <p><span>Salió</span><strong className="gasta">{plata(t.gastos)}</strong></p>
       </div>
-      {children}
-      <p className="oculto">{texto}</p>
+    </section>
+  )
+}
+
+function Negocios({ f, alAbrir }) {
+  return (
+    <section aria-label="Cada negocio" className="negocios">
+      <h2 className="titulo-seccion">Cada negocio</h2>
+      <ul>
+        {f.negocios.map((n) => (
+          <li key={n.id} className="negocio">
+            <div className="negocio-cabecera">
+              <h3>{n.nombre}</h3>
+              <p className={`negocio-neta ${n.neta >= 0 ? 'gana' : 'gasta'}`}>{n.neta >= 0 ? 'Deja' : 'Pierde'} <strong>{plata(Math.abs(n.neta))}</strong></p>
+            </div>
+            <div className="negocio-botones">
+              <button type="button" className="boton-grande boton-gana" onClick={() => alAbrir(n.id, 'ingresos')}>
+                <span>Lo que ganó</span><strong>{plata(n.ingresos.total)}</strong>
+              </button>
+              <button type="button" className="boton-grande boton-gasta" onClick={() => alAbrir(n.id, 'gastos')}>
+                <span>Lo que gastó</span><strong>{plata(n.gastos.total)}</strong>
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function MejorPeor({ mp }) {
+  if (!mp || (!mp.bien.length && !mp.mal.length)) return null
+  return (
+    <section className="mejor-peor" aria-label="Qué va mejor y qué va peor">
+      <div className="mp-col mp-bien">
+        <h2 className="titulo-seccion"><Icono d={I.sube} /> Lo que va bien</h2>
+        <ul>{mp.bien.map((t) => <li key={t}>{t}</li>)}</ul>
+      </div>
+      <div className="mp-col mp-mal">
+        <h2 className="titulo-seccion"><Icono d={I.alerta} /> Para mirar</h2>
+        <ul>{mp.mal.map((t) => <li key={t}>{t}</li>)}</ul>
+      </div>
+    </section>
+  )
+}
+
+function DolarDelDia({ tc }) {
+  if (!tc?.tipos) return null
+  const p = tc.tipos.paralelo
+  const o = tc.tipos.oficial
+  const aviso = p?.aviso || o?.aviso
+  return (
+    <section className="dolar-dia" aria-label="Dólar de hoy">
+      <p><span>Dólar paralelo</span> <strong>{p?.valor ? `${formatearNumero(p.valor, 2)} Bs` : '—'}</strong></p>
+      <p><span>Dólar oficial (Banco Central)</span> <strong>{o?.valor ? `${formatearNumero(o.valor, 2)} Bs` : '—'}</strong></p>
+      <p className="dolar-dia-nota">{p?.fecha ? `Del ${formatearFecha(p.fecha)} · ${p.fuente}` : ''}{aviso ? ` · ${aviso}` : ''}</p>
     </section>
   )
 }
@@ -117,16 +170,20 @@ export default function App() {
   const [fase, setFase] = useState('cargando') // cargando | pin | panel
   const [demo, setDemo] = useState(() => new URLSearchParams(location.search).has('demo'))
   const [usuario, setUsuario] = useState(null)
-  const [mes, setMes] = useState(hoyMes)
+  const [mes, setMes] = useState(null)
   const [mesMax, setMesMax] = useState(hoyMes)
-  const [sucursal, setSucursal] = useState(null)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [errorPin, setErrorPin] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const [hablando, setHablando] = useState(null)
+  const [hablando, setHablando] = useState(false)
+  const [abierto, setAbierto] = useState(null) // { negocio, tipo }
+  const [avisos, setAvisos] = useState([])
+  const [enVivo, setEnVivo] = useState(false)
   const [tema, setTema] = useState(() => document.documentElement.dataset.tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'claro'))
   const peticion = useRef(0)
+  const mesRef = useRef(null)
+  mesRef.current = mes
 
   useEffect(() => {
     document.documentElement.dataset.tema = tema
@@ -153,27 +210,78 @@ export default function App() {
       .catch(() => setFase('pin'))
   }, [demo])
 
-  // Cargar el resumen
-  useEffect(() => {
-    if (fase !== 'panel') return
+  const cargar = useCallback((m) => {
     const n = ++peticion.current
     setError('')
     if (demo) {
-      setDatos(resumenDemo(mes, sucursal))
+      setDatos(resumenDemo(m ?? hoyMes))
       return
     }
-    api.resumen(mes, sucursal)
+    api.finanzas(m)
       .then((d) => {
         if (n !== peticion.current) return
         setDatos(d)
         setMesMax(d.hoy.slice(0, 7))
+        if (!mesRef.current) setMes(d.mes)
       })
       .catch((e) => {
         if (n !== peticion.current) return
         if (e.estado === 401 || e.estado === 403) setFase('pin')
-        else setError('No se pudieron traer los datos. Revise la conexión a internet.')
+        else setError('No se pudieron traer los números. Revise la conexión a internet.')
       })
-  }, [fase, mes, sucursal, demo])
+  }, [demo, hoyMes])
+
+  useEffect(() => {
+    if (fase === 'panel') cargar(mes)
+  }, [fase, mes, cargar])
+
+  // Avisos en vivo: lo que Nain carga aparece al instante
+  useEffect(() => {
+    if (fase !== 'panel' || demo) return
+    let fuente = null
+    let sondeo = null
+    const llego = (texto) => {
+      const id = Math.random()
+      setAvisos((a) => [{ id, texto }, ...a].slice(0, 3))
+      setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), 12000)
+      cargar(mesRef.current)
+    }
+    const sondear = () => {
+      if (sondeo) return
+      // Plan B: si los avisos en vivo no funcionan (proxy, red), se pregunta cada 15 segundos
+      let ultimoId = null
+      sondeo = setInterval(async () => {
+        try {
+          const d = await api.finanzas(mesRef.current)
+          const top = d.ultimos?.[0]
+          if (ultimoId != null && top && `${top.id}-${top.estado}-${top.editado_en}` !== ultimoId) llego(`Hay un movimiento nuevo: ${top.concepto} (${top.negocio})`)
+          ultimoId = top ? `${top.id}-${top.estado}-${top.editado_en}` : ''
+          setDatos((x) => (x && x.mes === d.mes ? d : x))
+        } catch { /* sin conexión: se reintenta */ }
+      }, 15000)
+    }
+    if (typeof EventSource !== 'undefined') {
+      fuente = new EventSource('/api/finanzas/eventos', { withCredentials: true })
+      fuente.addEventListener('hola', () => setEnVivo(true))
+      fuente.addEventListener('movimiento', (e) => {
+        try {
+          llego(JSON.parse(e.data).texto)
+        } catch { /* mensaje raro */ }
+      })
+      let errores = 0
+      fuente.onerror = () => {
+        setEnVivo(false)
+        if (++errores >= 3) {
+          fuente.close()
+          sondear()
+        }
+      }
+    } else sondear()
+    return () => {
+      fuente?.close()
+      if (sondeo) clearInterval(sondeo)
+    }
+  }, [fase, demo, cargar])
 
   useEffect(() => () => hayVoz && window.speechSynthesis.cancel(), [])
 
@@ -185,7 +293,7 @@ export default function App() {
       setUsuario(r.usuario)
       setFase('panel')
     } catch (e) {
-      setErrorPin(e.estado === 401 ? 'Clave incorrecta. Intente de nuevo.' : e.estado === 429 ? e.message : 'No hay conexión con el sistema. Puede ver los datos de ejemplo.')
+      setErrorPin(e.estado === 401 ? 'Ese número no es. Pruebe otra vez.' : e.estado === 429 ? e.message : 'No hay conexión con el sistema. Puede mirar los números de ejemplo.')
     } finally {
       setOcupado(false)
     }
@@ -215,37 +323,38 @@ export default function App() {
     if (!demo) await api.salir().catch(() => {})
     setDemo(false)
     setDatos(null)
+    setMes(null)
     setFase('pin')
   }
 
-  const escuchar = (clave, texto) => {
-    if (hablando === clave) {
+  const escuchar = () => {
+    if (hablando) {
       window.speechSynthesis.cancel()
-      setHablando(null)
+      setHablando(false)
       return
     }
-    setHablando(clave)
-    hablar(texto, () => setHablando((h) => (h === clave ? null : h)))
+    setHablando(true)
+    hablar(textoVoz(datos), () => setHablando(false))
   }
 
-  if (fase === 'cargando') return <main className="cargando" aria-busy="true"><p className="marca-grande">JERUSALÉN</p></main>
+  if (fase === 'cargando') return <main className="cargando" aria-busy="true"><MarcaJerusalen sub="" tamano={48} /></main>
   if (fase === 'pin') return <><MarmolFondo /><Ingreso alEntrar={entrar} alDemo={() => { setDemo(true); setFase('panel') }} alSinPin={sinPin ? entrarSinPin : null} error={errorPin} ocupado={ocupado} /></>
 
-  const voz = datos ? textosVoz(datos) : null
-  const variacion = datos ? textoVariacion(datos.ingresos.variacionPct, datos.mes) : null
-  const merma = datos ? nivelMerma(datos.mermas.porcentaje) : null
-  const nombreCorto = (n) => n.split(' — ')[0].replace('Showroom ', '').replace('Fábrica Parque Industrial', 'Fábrica')
-  const todoElTexto = voz ? Object.values(voz).join(' ') : ''
+  const mesVisto = datos?.mes ?? mes ?? hoyMes
+  const negocioAbierto = abierto && datos ? datos.negocios.find((n) => n.id === abierto.negocio) : null
+  const nombre = usuario?.rol === 'dueno' ? usuario.nombre.replace(/ Acero$/, '') : usuario?.nombre?.split(' ')[0]
 
   return (
     <>
       <MarmolFondo />
       <header className="cabecera">
-        <div>
-          <p className="marca-grande">JERUSALÉN</p>
-          <p className="saludo">{saludo(new Date().getHours())}{usuario?.rol === 'dueno' ? `, ${usuario.nombre.replace(/^Don /, 'Don ')}` : ''}</p>
-        </div>
+        <MarcaJerusalen sub="Mis negocios" tamano={40} />
         <div className="cabecera-botones">
+          {hayVoz && datos ? (
+            <button type="button" className="boton-d" onClick={escuchar} aria-pressed={hablando}>
+              <Icono d={hablando ? I.parar : I.altavoz} grande /> <span className="solo-ancho">{hablando ? 'Parar' : 'Escuchar'}</span>
+            </button>
+          ) : null}
           <button type="button" className="boton-d boton-icono-d" onClick={() => setTema(tema === 'noche' ? 'claro' : 'noche')} aria-label={tema === 'noche' ? 'Poner pantalla clara' : 'Poner pantalla oscura'}>
             <Icono d={tema === 'noche' ? I.sol : I.luna} grande />
           </button>
@@ -253,127 +362,72 @@ export default function App() {
         </div>
       </header>
 
-      <main className="panel">
-        {demo ? <p className="aviso-demo" role="note">Está viendo <strong>datos de ejemplo</strong>, no los reales.</p> : null}
+      <div className="avisos-vivo" aria-live="assertive">
+        {avisos.map((a) => (
+          <div key={a.id} className="aviso-vivo" role="status">
+            <Icono d={I.campana} grande />
+            <p>{a.texto}</p>
+            <button type="button" onClick={() => setAvisos((l) => l.filter((x) => x.id !== a.id))} aria-label="Cerrar aviso"><Icono d={I.cerrar} /></button>
+          </div>
+        ))}
+      </div>
 
-        <div className="controles">
+      <main className="panel">
+        {demo ? <p className="aviso-demo" role="note">Está mirando <strong>números de ejemplo</strong>, no los reales.</p> : null}
+
+        <div className="saludo-fila">
+          <div>
+            <p className="saludo">Hola{nombre ? `, ${nombre}` : ''}</p>
+            {datos ? <p className="fecha-hoy">Hoy es {fechaLarga(datos.hoy)}{enVivo ? <span className="en-vivo"> · al día</span> : null}</p> : null}
+          </div>
           <div className="selector-mes" role="group" aria-label="Elegir mes">
-            <button type="button" className="flecha" onClick={() => setMes(sumarMes(mes, -1))} aria-label={`Ver ${formatearMes(sumarMes(mes, -1))}`}>
+            <button type="button" className="flecha" onClick={() => setMes(sumarMes(mesVisto, -1))} aria-label={`Ver ${formatearMes(sumarMes(mesVisto, -1))}`}>
               <Icono d={I.izq} grande />
             </button>
-            <p className="mes" aria-live="polite">{formatearMes(mes).replace(/^./, (c) => c.toUpperCase())}</p>
-            <button type="button" className="flecha" onClick={() => setMes(sumarMes(mes, 1))} disabled={mes >= mesMax} aria-label={`Ver ${formatearMes(sumarMes(mes, 1))}`}>
+            <p className="mes" aria-live="polite">{formatearMes(mesVisto).replace(/^./, (c) => c.toUpperCase())}</p>
+            <button type="button" className="flecha" onClick={() => setMes(sumarMes(mesVisto, 1))} disabled={mesVisto >= mesMax} aria-label={`Ver ${formatearMes(sumarMes(mesVisto, 1))}`}>
               <Icono d={I.der} grande />
             </button>
           </div>
-          {datos ? (
-            <div className="selector-sucursal" role="radiogroup" aria-label="Elegir sucursal">
-              <button type="button" role="radio" aria-checked={!sucursal} onClick={() => setSucursal(null)}>Todas</button>
-              {datos.sucursales.map((s) => (
-                <button key={s.id} type="button" role="radio" aria-checked={sucursal === s.id} onClick={() => setSucursal(s.id)}>{nombreCorto(s.nombre)}</button>
-              ))}
-            </div>
-          ) : null}
-          {hayVoz && datos ? (
-            <button type="button" className="boton-d boton-todo" onClick={() => escuchar('todo', todoElTexto)} aria-pressed={hablando === 'todo'}>
-              <Icono d={hablando === 'todo' ? I.parar : I.altavoz} grande /> {hablando === 'todo' ? 'Parar' : 'Escuchar todo'}
-            </button>
-          ) : null}
         </div>
 
         {error ? <p className="error-carga" role="alert">{error}</p> : null}
         {!datos && !error ? <p className="cargando-texto" aria-busy="true">Trayendo los números…</p> : null}
 
         {datos ? (
-          <div className="tarjetas">
-            <Tarjeta titulo="Lo que gané este mes" texto={voz.gane} hablando={hablando === 'gane'} alEscuchar={() => escuchar('gane', voz.gane)} clase="t-gane">
-              <p className="monto">{formatoGrande(datos.ingresos.total)}</p>
-              <p className="detalle">En {datos.ingresos.ventas} ventas</p>
-              {variacion ? (
-                <p className={`variacion ${variacion.sube === true ? 'sube' : variacion.sube === false ? 'baja' : ''}`}>
-                  {variacion.sube != null ? <Icono d={variacion.sube ? I.sube : I.baja} /> : null} {variacion.texto}{datos.ingresos.mesEnCurso ? ' (mismos días)' : ''}
-                </p>
-              ) : null}
-              <p className="detalle-chico">Ya cobrado: <strong className="num">{formatoGrande(datos.cobrado)}</strong> · Me deben: <strong className="num">{formatoGrande(datos.porCobrar.total)}</strong></p>
-            </Tarjeta>
+          <>
+            <Resultado f={datos} />
 
-            <Tarjeta titulo="Lo que gasté" texto={voz.gaste} hablando={hablando === 'gaste'} alEscuchar={() => escuchar('gaste', voz.gaste)}>
-              <p className="monto">{formatoGrande(datos.gastos.total)}</p>
-              <ul className="lista-simple">
-                {datos.gastos.porCategoria.slice(0, 4).map((g) => (
-                  <li key={g.categoria}><span>{g.nombre}</span><strong className="num">{formatoGrande(g.monto)}</strong></li>
-                ))}
-              </ul>
-            </Tarjeta>
-
-            <Tarjeta titulo="Lo que me queda" texto={voz.queda} hablando={hablando === 'queda'} alEscuchar={() => escuchar('queda', voz.queda)} clase={datos.resultado.total >= 0 ? 't-ganancia' : 't-perdida'}>
-              <p className="monto">{datos.resultado.total < 0 ? '− ' : ''}{formatoGrande(Math.abs(datos.resultado.total))}</p>
-              <p className={`estado-grande ${datos.resultado.total >= 0 ? 'ok' : 'peligro'}`}>
-                <Icono d={datos.resultado.total >= 0 ? I.ok : I.alerta} /> {datos.resultado.total >= 0 ? 'Ganancia' : 'Pérdida'}
-              </p>
-              {datos.pendientes?.planilla > 0 ? (
-                <p className="nota-pendiente">
-                  Falta pagar los sueldos de este mes (más o menos {formatoGrande(datos.pendientes.planilla)}). Después de pagarlos {datos.pendientes.resultadoEstimado >= 0 ? 'quedarían' : 'faltarían'} <strong className="num">{formatoGrande(Math.abs(datos.pendientes.resultadoEstimado))}</strong>.
-                </p>
-              ) : null}
-            </Tarjeta>
-
-            {datos.mejorPeor ? (
-              <Tarjeta titulo="Lo mejor y lo peor" texto={textoMejorPeor(datos)} hablando={hablando === 'mejorpeor'} alEscuchar={() => escuchar('mejorpeor', textoMejorPeor(datos))} clase="t-ancha">
-                <MejorPeor datos={datos} />
-              </Tarjeta>
-            ) : null}
-
-            {datos.desglose ? (
-              <section className="tarjeta-d t-ancha" aria-label="Desglose de gastos y ventas">
-                <Desglose datos={datos} />
+            <div className="donas">
+              <section className="tarjeta-d">
+                <Dona titulo="Cuánto ganó, por negocio" datos={datos.reparto.gana} formato={plata}
+                  centro={{ valor: plata(datos.totales.ingresos), etiqueta: 'entró' }}
+                  colores={['var(--gana)', 'var(--serie-2)', 'var(--serie-3)', 'var(--serie-4)']}
+                  alElegir={(id) => setAbierto({ negocio: id, tipo: 'ingresos' })} vacio="Este mes no entró plata todavía." />
               </section>
-            ) : null}
+              <section className="tarjeta-d">
+                <Dona titulo="Cuánto gastó, por negocio" datos={datos.reparto.gasta} formato={plata}
+                  centro={{ valor: plata(datos.totales.gastos), etiqueta: 'salió' }}
+                  colores={['var(--gasta)', 'var(--serie-2)', 'var(--serie-3)', 'var(--serie-4)']}
+                  alElegir={(id) => setAbierto({ negocio: id, tipo: 'gastos' })} vacio="Este mes no hay gastos." />
+              </section>
+            </div>
+            <p className="ayuda-tocar">Toque un negocio para ver de dónde sale cada monto.</p>
 
-            <Tarjeta titulo="Producción de cada producto" texto={voz.produccion} hablando={hablando === 'produccion'} alEscuchar={() => escuchar('produccion', voz.produccion)} clase="t-ancha">
-              <p className="detalle">Metros cuadrados vendidos este mes</p>
-              <BarrasH titulo="Metros cuadrados por producto" datos={datos.produccion.map((p) => ({ etiqueta: p.producto, valor: p.cantidad }))} formato={(v) => `${formatearNumero(v, 0)} m²`} vacio="Todavía no hay producción este mes." />
-            </Tarjeta>
-
-            <Tarjeta titulo="Mermas" texto={voz.mermas} hablando={hablando === 'mermas'} alEscuchar={() => escuchar('mermas', voz.mermas)}>
-              <p className="monto">{formatearNumero(datos.mermas.m2, 1)} m²</p>
-              <p className="detalle">desperdiciados, el {formatearNumero(datos.mermas.porcentaje, 0)} % de lo cortado en {datos.mermas.planchasCortadas} planchas</p>
-              <p className={`estado-grande ${merma.nivel}`}><Icono d={merma.nivel === 'ok' ? I.ok : I.alerta} /> {merma.texto}</p>
-            </Tarjeta>
-
-            <Tarjeta titulo="Qué tengo que comprar" texto={voz.comprar} hablando={hablando === 'comprar'} alEscuchar={() => escuchar('comprar', voz.comprar)}>
-              {datos.compras.length ? (
-                <ul className="lista-compras">
-                  {datos.compras.slice(0, 5).map((c) => (
-                    <li key={c.material}>
-                      <span className={`etiqueta-urgencia ${c.urgencia}`}>
-                        <Icono d={c.urgencia === 'urgente' ? I.alerta : I.ok} /> {c.urgencia === 'urgente' ? 'Urgente' : 'Pronto'}
-                      </span>
-                      <span>{textoCompra(c)}</span>
-                      <small className="num">≈ {formatoGrande(c.costoEstimado)}</small>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="detalle">No hace falta comprar nada por ahora.</p>}
-            </Tarjeta>
-
-            <Tarjeta titulo="Cómo van mis vendedores" texto={voz.vendedores} hablando={hablando === 'vendedores'} alEscuchar={() => escuchar('vendedores', voz.vendedores)} clase="t-ancha">
-              {datos.vendedores.length ? (
-                <ul className="lista-vendedores">
-                  {datos.vendedores.map((v) => (
-                    <li key={v.nombre}>
-                      <div className="vend-nombre"><strong>{v.nombre}</strong><span>{v.proformas} proformas → <strong>{v.ventas} ventas</strong></span></div>
-                      <div className="vend-barra" aria-hidden="true"><span style={{ width: `${Math.min(100, v.conversionPct)}%` }} /></div>
-                      <p className="vend-texto">{deCadaDiez(v.conversionPct)} · vendió {formatearBs(v.vendido, { entero: true })}</p>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="detalle">Este mes no hay proformas.</p>}
-            </Tarjeta>
-          </div>
+            <Negocios f={datos} alAbrir={(negocio, tipo) => setAbierto({ negocio, tipo })} />
+            <MejorPeor mp={datos.mejorPeor} />
+            {!demo ? <DetalleMarmol mes={datos.mes} tc={datos.tipoCambio?.tipos?.[datos.tipoCambio.usoPrecios]?.valor} /> : null}
+            <DolarDelDia tc={datos.tipoCambio} />
+            <p className="actualizado">Números en dólares. Lo que se repite se cuenta como su parte de cada mes. Actualizado: {new Date(datos.actualizado).toLocaleString('es-BO', { dateStyle: 'long', timeStyle: 'short' })}.</p>
+          </>
         ) : null}
-        {datos ? <p className="actualizado">Datos al {new Date(datos.actualizado).toLocaleString('es-BO', { dateStyle: 'long', timeStyle: 'short' })}{datos.sucursal ? ` · ${datos.sucursal.nombre}` : ' · Todas las sucursales'} · {formatearUnidad('m2') && 'Solo lectura'}</p> : null}
       </main>
+      <PieCerice />
+
+      {negocioAbierto ? (
+        <Desglose negocio={negocioAbierto} tipo={abierto.tipo} mes={datos.mes} mesMax={mesMax} alCambiarMes={setMes} alCambiarTipo={(tipo) => setAbierto((a) => ({ ...a, tipo }))} alCerrar={() => setAbierto(null)} />
+      ) : null}
     </>
   )
 }
+

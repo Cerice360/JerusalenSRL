@@ -40,10 +40,10 @@ export function Dona({ datos, formato = String, titulo, centro, seleccionado, al
           <svg viewBox={`0 0 ${tam} ${tam}`} className="dona-svg" role="img" aria-label={`${titulo ?? ''}: ${porciones.map((p) => `${p.nombre} ${Math.round(p.fr * 100)} %`).join(', ')}`}>
             {porciones.length === 1 ? (
               <g onClick={() => alElegir?.(porciones[0].id)} style={{ cursor: alElegir ? 'pointer' : 'default' }}>
-                <circle cx={c} cy={c} r={(c - 4 + c * 0.6) / 2} fill="none" stroke={porciones[0].color} strokeWidth={c - 4 - c * 0.6} />
+                <circle cx={c} cy={c} r={(c - 4 + c * 0.66) / 2} fill="none" stroke={porciones[0].color} strokeWidth={c - 4 - c * 0.66} />
               </g>
             ) : porciones.map((p) => (
-              <path key={p.id} d={arco(c, c, c - 4, c * 0.6, p.ini + 0.012, Math.max(p.ini + 0.013, p.fin - 0.012))} fill={p.color}
+              <path key={p.id} d={arco(c, c, c - 4, c * 0.66, p.ini + 0.012, Math.max(p.ini + 0.013, p.fin - 0.012))} fill={p.color}
                 className={seleccionado != null && seleccionado !== p.id ? 'g-atenuado' : ''}
                 onClick={() => alElegir?.(p.id)} style={{ cursor: alElegir ? 'pointer' : 'default' }} />
             ))}

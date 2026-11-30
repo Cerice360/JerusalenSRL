@@ -67,12 +67,14 @@ export function cargarUsuario(db) {
   }
 }
 
+const MODULOS_PIN = new Set(['dueno', 'finanzas'])
+
 /** Exige sesión y permiso sobre un módulo. accion: 'leer' | 'escribir'. */
 export function exigir(modulo, accion = 'leer') {
   return (req, _res, next) => {
     if (!req.usuario) return next(new ErrorHttp(401, 'Inicia sesión para continuar.'))
-    // La sesión por PIN solo sirve para el panel del dueño
-    if (req.usuario.tipo_sesion === 'pin' && modulo !== 'dueno') return next(new ErrorHttp(403, 'Con el PIN solo se puede ver el panel del dueño.'))
+    // La sesión por PIN solo sirve para mirar el panel del dueño (sus finanzas y el resumen del taller)
+    if (req.usuario.tipo_sesion === 'pin' && (!MODULOS_PIN.has(modulo) || accion !== 'leer')) return next(new ErrorHttp(403, 'Con el PIN solo se puede ver el panel del dueño.'))
     if (modulo && !puede(req.usuario.rol, modulo, accion)) return next(new ErrorHttp(403, 'No tienes permiso para esto.'))
     next()
   }

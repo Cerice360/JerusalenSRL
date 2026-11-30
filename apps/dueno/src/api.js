@@ -25,5 +25,6 @@ export const api = {
   demoActivo: () => pedir('/api/demo/roles'),
   demoEntrar: () => pedir('/api/demo/entrar', { method: 'POST', body: JSON.stringify({ rol: 'dueno' }) }),
   salir: () => pedir('/api/auth/salir', { method: 'POST', body: '{}' }),
+  finanzas: (mes) => pedir(`/api/finanzas/resumen${mes ? `?mes=${encodeURIComponent(mes)}` : ''}`),
   resumen: (mes, sucursal) => pedir(`/api/dueno/resumen?mes=${encodeURIComponent(mes)}${sucursal ? `&sucursal=${sucursal}` : ''}`),
 }

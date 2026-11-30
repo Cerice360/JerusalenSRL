@@ -263,7 +263,7 @@ path.g-serie-1, path.g-serie-2 { stroke: var(--superficie); stroke-width: 1; tra
 .dona-cuerpo { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 18px; align-items: center; }
 .dona-svg { width: 100%; height: auto; max-width: 240px; display: block; margin: 0 auto; }
 .dona-svg path { transition: opacity .15s; }
-.dona-centro-valor { font: 700 19px var(--sans); fill: var(--texto); font-variant-numeric: tabular-nums; }
+.dona-centro-valor { font: 700 17px var(--sans); fill: var(--texto); font-variant-numeric: tabular-nums; }
 .dona-centro-etiqueta { font: 500 12px var(--sans); fill: var(--texto-2); }
 .dona-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .dona-leyenda button { width: 100%; display: grid; grid-template-columns: 14px 1fr auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--texto); font: 500 15px var(--sans); text-align: left; cursor: pointer; }
