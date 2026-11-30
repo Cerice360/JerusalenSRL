@@ -75,7 +75,7 @@ const TRABAJADORES = [
 // [código, nombre, tipo, origen, costo m², precio m², espesor]
 const PLANCHAS = [
   ['GRA-NSG', 'Granito Negro San Gabriel', 'granito', 'Brasil', 290, 480, 2],
-  ['GRA-BIT', 'Granito Blanco Itaúnas', 'granito', 'Brasil', 340, 560, 2],
+  ['GRA-BFO', 'Granito Blanco Fortaleza', 'granito', 'Brasil', 340, 560, 2],
   ['GRA-VBA', 'Granito Verde Bahía', 'granito', 'Brasil', 300, 490, 2],
   ['GRA-CIM', 'Granito Café Imperial', 'granito', 'Brasil', 360, 590, 2],
   ['GRA-BDA', 'Granito Branco Dallas', 'granito', 'Brasil', 330, 540, 2],
@@ -87,7 +87,7 @@ const PLANCHAS = [
   ['MAR-TRA', 'Travertino Romano', 'marmol', 'Turquía', 480, 820, 2],
   ['MAR-NMQ', 'Mármol Nero Marquina', 'marmol', 'España', 650, 1100, 2],
   ['MAR-COR', 'Mármol Calacatta Oro', 'marmol', 'Italia', 980, 1650, 2],
-  ['CUA-BPO', 'Cuarzo Blanco Polar', 'cuarzo', 'Brasil', 690, 1180, 2],
+  ['CUA-BNI', 'Cuarzo Blanco Nieve', 'cuarzo', 'Brasil', 690, 1180, 2],
   ['CUA-GES', 'Cuarzo Gris Estelar', 'cuarzo', 'Brasil', 710, 1200, 2],
   ['CUA-CAL', 'Cuarzo Calacatta', 'cuarzo', 'Brasil', 820, 1390, 2],
   ['CUA-NGA', 'Cuarzo Negro Galaxia', 'cuarzo', 'Brasil', 760, 1290, 2],
@@ -245,7 +245,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
       const d = diasHasta(fecha)
       const base = { granito: 6, marmol: 2.4, cuarzo: 3, sinterizada: 1.4 }[m.tipo]
       if (m.cod === 'GRA-NSG') return 11
-      if (m.cod === 'GRA-BIT') return 9
+      if (m.cod === 'GRA-BFO') return 9
       if (m.cod === 'SIN-CAL') return d > 84 ? 0.5 : 0.5 + ((84 - d) / 84) * 22
       if (m.cod === 'GRA-VBA') return Math.max(0.6, 5 * (d / 365))
       if (m.cod === 'MAR-COR' || m.cod === 'SIN-ONX') return 0.6
@@ -419,7 +419,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
 
     // ── Planchas en inventario con cortes y retazos ──
     const planchasPorSuc = (m) => {
-      const popular = ['GRA-NSG', 'GRA-BIT', 'GRA-BDA', 'CUA-BPO'].includes(m.cod)
+      const popular = ['GRA-NSG', 'GRA-BFO', 'GRA-BDA', 'CUA-BNI'].includes(m.cod)
       if (m.cod === 'SIN-CAL') return { 1: 0, 2: 2, 3: 1 } // la moda: poco stock → aparece en «qué comprar»
       if (m.cod === 'GRA-VBA') return { 1: 1, 2: 6, 3: 0 } // en caída: stock de sobra
       return { 1: popular ? 2 : entero(0, 1), 2: popular ? entero(5, 8) : entero(1, 4), 3: m.tipo === 'granito' ? 0 : entero(0, 1) }
@@ -475,7 +475,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
     // Mínimos de planchas por sucursal
     const minimoPlancha = db.prepare('UPDATE existencias SET minimo = ? WHERE material_id = ? AND sucursal_id = ?')
     for (const m of listaPlanchas) {
-      const popular = ['GRA-NSG', 'GRA-BIT', 'GRA-BDA', 'CUA-BPO', 'SIN-CAL'].includes(m.cod)
+      const popular = ['GRA-NSG', 'GRA-BFO', 'GRA-BDA', 'CUA-BNI', 'SIN-CAL'].includes(m.cod)
       minimoPlancha.run(popular ? 4 : 1, m.id, 2)
       minimoPlancha.run(popular ? 1 : 0, m.id, 1)
       minimoPlancha.run(m.tipo === 'granito' ? 0 : popular ? 1 : 0, m.id, 3)

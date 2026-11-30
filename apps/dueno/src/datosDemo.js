@@ -21,7 +21,7 @@ function negocios(mes) {
   const marmol = {
     id: 1, nombre: 'Mármol (Jerusalén SRL)', origen: 'erp',
     ingresos: conPct([
-      venta('Ventas de Piedra sinterizada Calacatta', 9200), venta('Ventas de Granito Negro San Gabriel', 6100), venta('Ventas de Granito Blanco Itaúnas', 4300),
+      venta('Ventas de Piedra sinterizada Calacatta', 9200), venta('Ventas de Granito Negro San Gabriel', 6100), venta('Ventas de Granito Blanco Fortaleza', 4300),
       venta('Servicios (corte, colocación, transporte)', 5200), venta('Ventas de Mármol Blanco Carrara', 2100), fijo('Alquiler de un depósito del taller', 368),
     ]),
     gastos: conPct([
