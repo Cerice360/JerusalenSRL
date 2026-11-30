@@ -71,9 +71,9 @@ export function rutasReportes(db) {
     const abiertas = prof.filter((p) => ['enviada', 'aceptada'].includes(p.estado))
     const pc = porCobrar(db, { sucursal })
     const compras = listaCompras(db, { sucursal, fecha })
-    const ultimas = db.prepare(`SELECT v.id, v.codigo, v.fecha, v.total, c.nombre AS cliente, u.nombre AS vendedor FROM ventas v JOIN clientes c ON c.id = v.cliente_id JOIN usuarios u ON u.id = v.vendedor_id
+    const ultimas = db.prepare(`SELECT v.id, v.codigo, v.fecha, v.total, v.tc, c.nombre AS cliente, u.nombre AS vendedor FROM ventas v JOIN clientes c ON c.id = v.cliente_id JOIN usuarios u ON u.id = v.vendedor_id
       WHERE v.estado = 'vigente' ${sucursal ? 'AND v.sucursal_id = ?' : ''} ORDER BY v.fecha DESC, v.id DESC LIMIT 6`).all(...(sucursal ? [sucursal] : []))
-    const porVencer = db.prepare(`SELECT p.id, p.codigo, p.fecha, p.validez_dias, p.total, c.nombre AS cliente, c.telefono, u.nombre AS vendedor FROM proformas p JOIN clientes c ON c.id = p.cliente_id JOIN usuarios u ON u.id = p.vendedor_id
+    const porVencer = db.prepare(`SELECT p.id, p.codigo, p.fecha, p.validez_dias, p.total, p.tc, c.nombre AS cliente, c.telefono, u.nombre AS vendedor FROM proformas p JOIN clientes c ON c.id = p.cliente_id JOIN usuarios u ON u.id = p.vendedor_id
       WHERE p.estado IN ('enviada','aceptada') ${sucursal ? 'AND p.sucursal_id = ?' : ''} ORDER BY date(p.fecha, '+' || p.validez_dias || ' days') LIMIT 6`).all(...(sucursal ? [sucursal] : []))
     const porMes = ventasPorMes(ventasRango(db, { desde: `${sumarMeses(mes, -11)}-01`, hasta: fecha, sucursal }), { desde: sumarMeses(mes, -11), hasta: mes })
     res.json({

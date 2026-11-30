@@ -126,17 +126,17 @@ export function montarAuth(app, db) {
   // Acceso demo sin clave: solo existe con DEMO_SIN_LOGIN=1. El rol y el usuario los fija el servidor.
   if (config.demoSinLogin) {
     const DEMO_ROLES = [
-      { rol: 'administrador', etiqueta: 'Administrador (Nain)', email: 'nain@jerusalen.demo' },
-      { rol: 'vendedor', etiqueta: 'Vendedor', email: 'carla@jerusalen.demo' },
-      { rol: 'cortador', etiqueta: 'Cortador', email: 'marcelo@jerusalen.demo' },
-      { rol: 'contador', etiqueta: 'Contadora', email: 'patricia@jerusalen.demo' },
-      { rol: 'rrhh', etiqueta: 'RRHH', email: 'fernanda@jerusalen.demo' },
-      { rol: 'dueno', etiqueta: 'Don Emiliano (dueño)', email: 'emiliano@jerusalen.demo' },
+      { rol: 'dueno', etiqueta: 'Don Emiliano (dueño)', detalle: 'Su panel de finanzas', email: 'emiliano@jerusalen.demo' },
+      { rol: 'administrador', etiqueta: 'Nain (administración)', detalle: 'Todo el sistema', email: 'nain@jerusalen.demo' },
+      { rol: 'vendedor', etiqueta: 'Carla (ventas)', detalle: 'Proformas y ventas', email: 'carla@jerusalen.demo' },
+      { rol: 'cortador', etiqueta: 'Marcelo (taller)', detalle: 'Planchas y cortes', email: 'marcelo@jerusalen.demo' },
+      { rol: 'contador', etiqueta: 'Patricia (contabilidad)', detalle: 'Libros y reportes', email: 'patricia@jerusalen.demo' },
+      { rol: 'rrhh', etiqueta: 'Fernanda (personal)', detalle: 'Planilla y personal', email: 'fernanda@jerusalen.demo' },
     ]
     const buscar = (d) =>
       db.prepare('SELECT u.*, su.nombre AS sucursal FROM usuarios u LEFT JOIN sucursales su ON su.id = u.sucursal_id WHERE u.activo = 1 AND u.email = ? AND u.rol = ?').get(d.email, d.rol) ??
       db.prepare('SELECT u.*, su.nombre AS sucursal FROM usuarios u LEFT JOIN sucursales su ON su.id = u.sucursal_id WHERE u.activo = 1 AND u.rol = ? ORDER BY u.id LIMIT 1').get(d.rol)
-    app.get('/api/demo/roles', (_req, res) => res.json({ activo: true, roles: DEMO_ROLES.map(({ rol, etiqueta }) => ({ rol, etiqueta })) }))
+    app.get('/api/demo/roles', (_req, res) => res.json({ activo: true, roles: DEMO_ROLES.map(({ rol, etiqueta, detalle }) => ({ rol, etiqueta, detalle })) }))
     app.post('/api/demo/entrar', manejar((req, res) => {
       const d = DEMO_ROLES.find((x) => x.rol === String(req.body?.rol ?? ''))
       if (!d) throw new ErrorHttp(422, 'Rol de demo desconocido.')
@@ -145,6 +145,14 @@ export function montarAuth(app, db) {
       crearSesion(db, res, u, d.rol === 'dueno' ? 'pin' : 'clave')
       registrar(db, u.id, 'ingreso demo sin clave')
       res.json({ usuario: usuarioPublico(u) })
+    }))
+    // Reiniciar la demo: borra todo y vuelve a cargar los datos de ejemplo (solo administración)
+    app.post('/api/demo/reiniciar', manejar(async (req, res) => {
+      if (!req.usuario || req.usuario.rol !== 'administrador') throw new ErrorHttp(403, 'Solo administración puede reiniciar la demo.')
+      const { reiniciarDemo } = await import('./semilla.js')
+      reiniciarDemo(db)
+      res.clearCookie(COOKIE, { path: '/' })
+      res.json({ ok: true })
     }))
   }
 

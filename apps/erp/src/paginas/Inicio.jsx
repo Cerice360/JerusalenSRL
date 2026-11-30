@@ -1,7 +1,56 @@
-// Panel de inicio: indicadores del mes, ventas de 12 meses, proformas por vencer y compras urgentes.
+// Hoy en el taller: cómo va el mes, la plata del dueño, lo que vence, lo último vendido y qué reponer.
 import { Columnas } from '@ui/graficos.jsx'
-import { formatearBs, formatearBsCorto, formatearFecha, formatearMes, formatearPorcentaje, formatearUnidad } from '@ui/formatos.js'
-import { Cabecera, Cargando, ErrorCarga, Estado, Kpi, useApp, useDatos, usePuede } from '../componentes.jsx'
+import { dinero, dineroCorto, formatearFecha, formatearMes, formatearPorcentaje, formatearUnidad, formatearUSD, MESES } from '@ui/formatos.js'
+import { Cargando, ErrorCarga, Estado, useApp, useDatos, usePuede } from '../componentes.jsx'
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+function fechaLarga(f) {
+  const [a, m, d] = f.split('-').map(Number)
+  const dia = DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${d} de ${MESES[m - 1]}`
+}
+
+function Celda({ etiqueta, valor, pie, href }) {
+  const c = (
+    <>
+      <span className="celda-valor">{valor}</span>
+      <span className="celda-etiqueta">{etiqueta}</span>
+      {pie ? <span className="celda-pie">{pie}</span> : null}
+    </>
+  )
+  return href ? <a className="celda" href={href}>{c}</a> : <div className="celda">{c}</div>
+}
+
+/** Resumen corto de la plata de todos los negocios (lo que ve Don Emiliano). */
+function PlataDelDueno() {
+  const { datos: f } = useDatos('/finanzas/resumen')
+  if (!f) return <section className="tarjeta"><Cargando /></section>
+  const t = f.totales
+  return (
+    <section className="tarjeta plata-dueno">
+      <div className="tarjeta-cabecera"><h2>Plata de Don Emiliano · {MESES[Number(f.mes.slice(5)) - 1]}</h2><a href="#/finanzas">Movimientos</a></div>
+      <div className="plata-fila">
+        <div><small>Entra</small><strong className="gana">{formatearUSD(t.ingresos, { entero: true })}</strong></div>
+        <div><small>Sale</small><strong className="gasta">{formatearUSD(t.gastos, { entero: true })}</strong></div>
+        <div><small>Le queda</small><strong>{formatearUSD(t.neta, { entero: true })}</strong></div>
+      </div>
+      <ul className="lista-simple">
+        {f.negocios.map((n) => (
+          <li key={n.id}><span>{n.nombre}</span><span className="num">{formatearUSD(n.neta, { entero: true })}</span></li>
+        ))}
+      </ul>
+      {f.ultimos?.length ? (
+        <>
+          <p className="suave" style={{ fontSize: 12.5, margin: '10px 0 4px' }}>Último cargado</p>
+          <p style={{ fontSize: 14, margin: 0 }}>
+            <span className={`insignia ${f.ultimos[0].tipo === 'ingreso' ? 'insignia-ok' : 'insignia-alerta'}`}>{f.ultimos[0].tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>{' '}
+            {f.ultimos[0].concepto} · {f.ultimos[0].negocio}
+          </p>
+        </>
+      ) : null}
+    </section>
+  )
+}
 
 export default function Inicio() {
   const { usuario } = useApp()
@@ -10,51 +59,68 @@ export default function Inicio() {
   if (cargando && !d) return <Cargando />
   if (error) return <ErrorCarga error={error} reintentar={recargar} />
   const k = d.kpis
-  const variacion = k.variacionPct == null ? '' : `${k.variacionPct >= 0 ? '▲' : '▼'} ${formatearPorcentaje(Math.abs(k.variacionPct), 0)} vs. mismo tramo del mes anterior`
+  const variacion = k.variacionPct == null ? '' : `${k.variacionPct >= 0 ? 'Sube' : 'Baja'} ${formatearPorcentaje(Math.abs(k.variacionPct), 0)} frente a los mismos días del mes pasado`
   return (
     <>
-      <Cabecera titulo={`Hola, ${usuario.nombre.split(' ')[0]}`} subtitulo={`Resumen de ${formatearMes(d.fecha.slice(0, 7))} al ${formatearFecha(d.fecha)}`}
-        acciones={puede('proformas', 'escribir') ? <a className="boton boton-primario" href="#/proformas/nueva">Nueva proforma</a> : null} />
-      <div className="rejilla" style={{ '--min': '210px' }}>
-        <Kpi etiqueta="Ventas del mes" valor={formatearBs(k.ventasMes, { entero: true })} detalle={`${k.ventasMesN} ventas · ${variacion}`} href={puede('ventas') ? '#/ventas' : undefined} />
-        <Kpi etiqueta="Margen bruto" valor={formatearBs(k.margenMes, { entero: true })} detalle={k.ventasMes ? `${formatearPorcentaje((k.margenMes / k.ventasMes) * 100, 0)} de las ventas` : ''} />
-        <Kpi etiqueta="Cobrado este mes" valor={formatearBs(k.cobradoMes, { entero: true })} detalle={`Por cobrar: ${formatearBs(k.porCobrar, { entero: true })}`} href={puede('contabilidad') ? '#/contabilidad' : undefined} />
-        <Kpi etiqueta="Proformas abiertas" valor={k.proformasAbiertas} detalle={formatearBs(k.proformasAbiertasMonto, { entero: true })} href={puede('proformas') ? '#/proformas?estado=enviada' : undefined} />
-        <Kpi etiqueta="Compras urgentes" valor={k.comprasUrgentes} detalle={`${k.planchasEnCorte} planchas en corte`} href={puede('inventario') ? '#/inventario?pestana=compras' : undefined} />
+      <header className="inicio-cabecera">
+        <div>
+          <p className="suave inicio-fecha">{fechaLarga(d.fecha)}</p>
+          <h1>Resumen del taller</h1>
+          <p className="suave">Hola, {usuario.nombre.split(' ')[0]}. Así va {formatearMes(d.fecha.slice(0, 7)).split(' de ')[0]} hasta hoy.</p>
+        </div>
+        {puede('proformas', 'escribir') ? <a className="boton" href="#/proformas/nueva">Nueva proforma</a> : null}
+      </header>
+
+      <section className="tarjeta franja-resumen" aria-label="Indicadores del mes">
+        <Celda etiqueta="Vendido este mes" valor={dinero(k.ventasMes, { entero: true })} pie={`${k.ventasMesN} ventas · ${variacion}`} href={puede('ventas') ? '#/ventas' : undefined} />
+        <Celda etiqueta="Margen" valor={dinero(k.margenMes, { entero: true })} pie={k.ventasMes ? `${formatearPorcentaje((k.margenMes / k.ventasMes) * 100, 0)} de lo vendido` : ''} />
+        <Celda etiqueta="Cobrado" valor={dinero(k.cobradoMes, { entero: true })} pie={`Falta cobrar ${dinero(k.porCobrar, { entero: true })}`} href={puede('contabilidad') ? '#/contabilidad' : undefined} />
+        <Celda etiqueta="Proformas esperando respuesta" valor={k.proformasAbiertas} pie={`Por ${dinero(k.proformasAbiertasMonto, { entero: true })}`} href={puede('proformas') ? '#/proformas?estado=enviada' : undefined} />
+      </section>
+      <div className="avisos-taller">
+        <a className={`chip-taller ${k.comprasUrgentes ? 'chip-alerta' : ''}`} href={puede('inventario') ? '#/inventario?pestana=compras' : undefined}>
+          <strong>{k.comprasUrgentes}</strong> {k.comprasUrgentes === 1 ? 'material para reponer ya' : 'materiales para reponer ya'}
+        </a>
+        <a className="chip-taller" href={puede('planchas') ? '#/planchas' : undefined}><strong>{k.planchasEnCorte}</strong> planchas en la mesa de corte</a>
       </div>
-      <div className="rejilla seccion" style={{ '--min': '420px' }}>
+
+      <div className="inicio-medio seccion">
         <section className="tarjeta">
-          <h2>Ventas de los últimos 12 meses</h2>
-          <Columnas titulo="Ventas por mes" datos={d.porMes.map((m) => ({ etiqueta: formatearMes(m.mes, { corto: true }), detalle: formatearMes(m.mes), valor: m.total }))} formato={(v) => formatearBs(v, { entero: true })} formatoEje={formatearBsCorto} resaltar={d.porMes.length - 1} />
+          <h2>Lo vendido mes a mes</h2>
+          <Columnas titulo="Ventas por mes" datos={d.porMes.map((m) => ({ etiqueta: formatearMes(m.mes, { corto: true }), detalle: formatearMes(m.mes), valor: m.total }))} formato={(v) => dinero(v, { entero: true })} formatoEje={dineroCorto} resaltar={d.porMes.length - 1} />
         </section>
+        {puede('finanzas') ? <PlataDelDueno /> : null}
+      </div>
+
+      <div className="rejilla seccion" style={{ '--min': '320px' }}>
         <section className="tarjeta">
-          <div className="tarjeta-cabecera"><h2>Proformas por vencer</h2>{puede('proformas') ? <a href="#/proformas">Ver todas</a> : null}</div>
+          <div className="tarjeta-cabecera"><h2>Proformas que vencen pronto</h2>{puede('proformas') ? <a href="#/proformas">Todas</a> : null}</div>
           <ul className="lista-simple">
             {d.porVencer.length === 0 ? <li className="suave">No hay proformas abiertas.</li> : d.porVencer.map((p) => (
               <li key={p.id}>
-                <a href={`#/proformas/${p.id}`}><strong>{p.codigo}</strong> · {p.cliente}<br /><small className="suave">{p.vendedor} · vence {formatearFecha(p.vence)}</small></a>
-                <span className="num">{formatearBs(p.total, { entero: true })}</span>
+                <a href={`#/proformas/${p.id}`}>{p.cliente}<br /><small className="suave">{p.codigo} · {p.vendedor} · hasta el {formatearFecha(p.vence)}</small></a>
+                <span className="num">{dinero(p.total, { entero: true, tc: p.tc })}</span>
               </li>
             ))}
           </ul>
         </section>
         <section className="tarjeta">
-          <div className="tarjeta-cabecera"><h2>Últimas ventas</h2>{puede('ventas') ? <a href="#/ventas">Ver todas</a> : null}</div>
+          <div className="tarjeta-cabecera"><h2>Lo último vendido</h2>{puede('ventas') ? <a href="#/ventas">Todas</a> : null}</div>
           <ul className="lista-simple">
             {d.ultimas.map((v) => (
               <li key={v.id}>
-                <a href={`#/ventas/${v.id}`}><strong>{v.codigo}</strong> · {v.cliente}<br /><small className="suave">{formatearFecha(v.fecha)} · {v.vendedor}</small></a>
-                <span className="num">{formatearBs(v.total, { entero: true })}</span>
+                <a href={`#/ventas/${v.id}`}>{v.cliente}<br /><small className="suave">{v.codigo} · {formatearFecha(v.fecha)} · {v.vendedor}</small></a>
+                <span className="num">{dinero(v.total, { entero: true, tc: v.tc })}</span>
               </li>
             ))}
           </ul>
         </section>
         <section className="tarjeta">
-          <div className="tarjeta-cabecera"><h2>Qué comprar</h2>{puede('inventario') ? <a href="#/inventario?pestana=compras">Lista completa</a> : null}</div>
+          <div className="tarjeta-cabecera"><h2>Reponer stock</h2>{puede('inventario') ? <a href="#/inventario?pestana=compras">Lista de compras</a> : null}</div>
           <ul className="lista-simple">
             {d.compras.length === 0 ? <li className="suave">Nada urgente.</li> : d.compras.map((c) => (
               <li key={c.material_id}>
-                <span><Estado valor={c.urgencia} /> {c.nombre}<br /><small className="suave">{c.sucursal}</small></span>
+                <span>{c.nombre}<br /><small className="suave"><Estado valor={c.urgencia} /> {c.sucursal}</small></span>
                 <span className="num">{c.sugerido} {formatearUnidad(c.unidad)}</span>
               </li>
             ))}

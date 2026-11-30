@@ -530,6 +530,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
 
     // ── Negocios del dueño y sus ingresos y gastos (los carga Nain) ──
     // El mármol (Jerusalén SRL) sale solo de las ventas y egresos del ERP. La ganadería se carga a mano.
+    db.prepare("INSERT OR IGNORE INTO negocios (nombre, origen, color, orden) VALUES ('Mármol (Jerusalén SRL)', 'erp', 'piedra', 1)").run()
     const idGanaderia = Number(db.prepare("INSERT INTO negocios (nombre, origen, color, orden) VALUES ('Ganadería', 'manual', 'pasto', 2)").run().lastInsertRowid)
     const idMarmol = db.prepare("SELECT id FROM negocios WHERE origen = 'erp' ORDER BY id LIMIT 1").get().id
     const desdeMes = (n, d = 1) => `${sumarMeses(mesActual, -n)}-${String(d).padStart(2, '0')}`
@@ -560,6 +561,20 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
   })()
 
   return { ok: true }
+}
+
+/** Borra todos los datos (sin tocar la estructura) y vuelve a cargar la demo. */
+export function reiniciarDemo(db, opciones = {}) {
+  const tablas = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map((t) => t.name)
+  db.pragma('foreign_keys = OFF')
+  try {
+    db.transaction(() => {
+      for (const t of tablas) db.prepare(`DELETE FROM ${t}`).run()
+    })()
+  } finally {
+    db.pragma('foreign_keys = ON')
+  }
+  return sembrar(db, opciones)
 }
 
 // Uso por terminal: node src/semilla.js --reiniciar
