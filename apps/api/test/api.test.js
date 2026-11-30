@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 process.env.FECHA_HOY = '2026-11-25'
 process.env.SERVIR_ESTATICOS = '0'
+process.env.DEMO_SIN_LOGIN = '0' // esta prueba comprueba que sin la variable no hay acceso demo (aunque el .env local lo tenga)
 const { abrirBD } = await import('../src/db.js')
 const { sembrar } = await import('../src/semilla.js')
 const { crearApp } = await import('../src/app.js')

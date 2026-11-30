@@ -1,4 +1,4 @@
-// Datos de demostración realistas (Santa Cruz, Bolivia, en Bs), deterministas:
+// Datos de demostración realistas (Santa Cruz, Bolivia: montos del ERP en Bs, con su tipo de cambio a USD), deterministas:
 // la misma semilla produce siempre los mismos datos.
 //
 //   npm run demo:reiniciar      → borra la base y la vuelve a llenar
@@ -21,6 +21,8 @@ import { config } from './config.js'
 import { crearVenta, guardarCortes, normalizarItems, sincronizarExistenciaPlanchas } from './servicios.js'
 import { crearPlancha } from './rutas/inventario.js'
 import { AJUSTES_POR_DEFECTO } from './rutas/base.js'
+import { AJUSTES_TC } from './tipoCambio.js'
+import { crearMovimiento } from './rutas/finanzas.js'
 
 function crearAzar(semilla) {
   let a = semilla >>> 0
@@ -74,14 +76,14 @@ const TRABAJADORES = [
 const PLANCHAS = [
   ['GRA-NSG', 'Granito Negro San Gabriel', 'granito', 'Brasil', 290, 480, 2],
   ['GRA-BIT', 'Granito Blanco Itaúnas', 'granito', 'Brasil', 340, 560, 2],
-  ['GRA-VUB', 'Granito Verde Ubatuba', 'granito', 'Brasil', 300, 490, 2],
+  ['GRA-VBA', 'Granito Verde Bahía', 'granito', 'Brasil', 300, 490, 2],
   ['GRA-CIM', 'Granito Café Imperial', 'granito', 'Brasil', 360, 590, 2],
   ['GRA-BDA', 'Granito Branco Dallas', 'granito', 'Brasil', 330, 540, 2],
   ['GRA-ASC', 'Granito Amarillo Santa Cecilia', 'granito', 'Brasil', 320, 520, 2],
-  ['GRA-PAB', 'Granito Preto Absoluto', 'granito', 'Brasil', 420, 690, 2],
+  ['GRA-NAB', 'Granito Negro Absoluto', 'granito', 'Brasil', 420, 690, 2],
   ['GRA-CAN', 'Granito Cinza Andorinha', 'granito', 'Brasil', 280, 460, 2],
   ['MAR-CAR', 'Mármol Blanco Carrara', 'marmol', 'Italia', 620, 1050, 2],
-  ['MAR-CMA', 'Mármol Crema Marfil', 'marmol', 'España', 560, 950, 2],
+  ['MAR-BOT', 'Mármol Botticino', 'marmol', 'Italia', 560, 950, 2],
   ['MAR-TRA', 'Travertino Romano', 'marmol', 'Turquía', 480, 820, 2],
   ['MAR-NMQ', 'Mármol Nero Marquina', 'marmol', 'España', 650, 1100, 2],
   ['MAR-COR', 'Mármol Calacatta Oro', 'marmol', 'Italia', 980, 1650, 2],
@@ -124,8 +126,8 @@ const SERVICIOS = [
 const NOMBRES = ['María', 'Juan', 'Rosa', 'Carlos', 'Ana', 'Luis', 'Carmen', 'José', 'Silvia', 'Roberto', 'Elena', 'Miguel', 'Patricia', 'Fernando', 'Gladys', 'Óscar', 'Mónica', 'Ricardo', 'Teresa', 'Hernán', 'Lourdes', 'Víctor', 'Beatriz', 'Germán', 'Norma', 'Alfredo', 'Martha', 'Ernesto', 'Julia', 'Rolando']
 const APELLIDOS = ['Gutiérrez', 'Vargas', 'Rojas', 'Suárez', 'Justiniano', 'Áñez', 'Saucedo', 'Ribera', 'Moreno', 'Peña', 'Chávez', 'Roca', 'Melgar', 'Paz', 'Velasco', 'Arteaga', 'Ortiz', 'Antelo', 'Cuéllar', 'Montaño', 'Salvatierra', 'Terrazas', 'Rivero', 'Egüez', 'Hurtado', 'Landívar', 'Parada', 'Zabala', 'Ardaya', 'Coimbra']
 const EMPRESAS = [
-  'Constructora Cruceña S.R.L.', 'Inmobiliaria Las Palmas', 'Cocinas Integrales Oriente', 'Edificio Torre Equipetrol', 'Condominio Los Mangales',
-  'Arq. Daniela Saucedo — Estudio de diseño', 'Hotel Los Tajibos (mantenimiento)', 'Constructora Urubó Norte', 'Muebles y Cocinas Chiquitanas', 'Iglesia Bautista Central',
+  'Constructora Cruceña S.R.L.', 'Inmobiliaria Las Palmas', 'Cocinas Integrales Oriente', 'Edificio Mirador del Piraí', 'Condominio Los Mangales',
+  'Arq. Daniela Saucedo — Estudio de diseño', 'Hotel Jardín Tropical (mantenimiento)', 'Constructora Urubó Norte', 'Muebles y Cocinas Chiquitanas', 'Templo Comunidad Nueva Vida',
 ]
 const BARRIOS = ['Equipetrol', 'Urbarí', 'Las Palmas', 'Sirari', 'Urubó', 'Plan 3000', 'Villa 1ro de Mayo', 'Barrio Hamacas', 'Av. Beni', 'Av. Banzer 5to anillo', 'Los Lotes', 'Pampa de la Isla']
 
@@ -163,6 +165,20 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
     guardarAjuste(db, 'empresa', { ...AJUSTES_POR_DEFECTO.empresa, nit: '0000000000 (demo)', telefono: '3 300 0000 (demo)', whatsapp: '70000000', direccion: 'Av. Banzer 4to anillo, Santa Cruz de la Sierra', email: 'ventas@jerusalen.demo' })
     guardarAjuste(db, 'proformas', AJUSTES_POR_DEFECTO.proformas)
     guardarAjuste(db, 'planilla', PLANILLA_POR_DEFECTO)
+    guardarAjuste(db, 'tipoCambio', AJUSTES_TC)
+
+    // ── Tipo de cambio de ejemplo (antes de cualquier documento: cada uno guarda el suyo) ──
+    // Paralelo: un valor por semana que se mueve poco. Oficial (BCB): estable. Son VALORES DE EJEMPLO.
+    const azarTC = crearAzar(semilla + 7)
+    const insTC = db.prepare('INSERT INTO tipos_cambio (tipo, valor, fecha, fuente) VALUES (?,?,?,?)')
+    let paralelo = 9.62
+    for (let f = sumarDias(`${sumarMeses(mesActual, -11)}-01`, -35); f <= hoy; f = sumarDias(f, 7)) {
+      paralelo = Math.min(10.45, Math.max(9.35, paralelo + (azarTC() - 0.46) * 0.12))
+      insTC.run('paralelo', Math.round(paralelo * 100) / 100, f, 'Valor de ejemplo (demo)')
+    }
+    insTC.run('paralelo', Math.round((paralelo + 0.03) * 100) / 100, hoy, 'Valor de ejemplo (demo)')
+    insTC.run('oficial', 6.96, sumarDias(`${sumarMeses(mesActual, -11)}-01`, -35), 'Valor de ejemplo (demo)')
+    insTC.run('oficial', 6.96, hoy, 'Valor de ejemplo (demo)')
 
     // ── Sucursales ──
     const insSuc = db.prepare('INSERT INTO sucursales (id, nombre, tipo, direccion, telefono) VALUES (?,?,?,?,?)')
@@ -223,7 +239,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
       { id: idUsuario.rodrigo, suc: 3, peso: 20, tasa: 0.26 },
     ]
 
-    // Popularidad de cada material en el tiempo (la sinterizada Calacatta es la «moda»; el Verde Ubatuba cae)
+    // Popularidad de cada material en el tiempo (la sinterizada Calacatta es la «moda»; el Verde Bahía cae)
     const diasHasta = (f) => (Date.parse(hoy) - Date.parse(f)) / 86400000
     const pesoMaterial = (m, fecha) => {
       const d = diasHasta(fecha)
@@ -231,7 +247,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
       if (m.cod === 'GRA-NSG') return 11
       if (m.cod === 'GRA-BIT') return 9
       if (m.cod === 'SIN-CAL') return d > 84 ? 0.5 : 0.5 + ((84 - d) / 84) * 22
-      if (m.cod === 'GRA-VUB') return Math.max(0.6, 5 * (d / 365))
+      if (m.cod === 'GRA-VBA') return Math.max(0.6, 5 * (d / 365))
       if (m.cod === 'MAR-COR' || m.cod === 'SIN-ONX') return 0.6
       return base
     }
@@ -405,7 +421,7 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
     const planchasPorSuc = (m) => {
       const popular = ['GRA-NSG', 'GRA-BIT', 'GRA-BDA', 'CUA-BPO'].includes(m.cod)
       if (m.cod === 'SIN-CAL') return { 1: 0, 2: 2, 3: 1 } // la moda: poco stock → aparece en «qué comprar»
-      if (m.cod === 'GRA-VUB') return { 1: 1, 2: 6, 3: 0 } // en caída: stock de sobra
+      if (m.cod === 'GRA-VBA') return { 1: 1, 2: 6, 3: 0 } // en caída: stock de sobra
       return { 1: popular ? 2 : entero(0, 1), 2: popular ? entero(5, 8) : entero(1, 4), 3: m.tipo === 'granito' ? 0 : entero(0, 1) }
     }
     const planchasCreadas = []
@@ -511,6 +527,36 @@ export function sembrar(db, { hoy = config.fechaHoy || '2026-11-25', costoHash =
     insMov.run(sumarDias(hoy, -12), materiales['INS-PEG'].id, 2, 'entrada', 40, 58, 'Ferretería Industrial Santa Cruz', idUsuario.marcelo)
     insMov.run(sumarDias(hoy, -6), materiales['INS-SIL'].id, 1, 'entrada', 12, 38, 'Distribuidora Oriente', idUsuario.nain)
     insMov.run(sumarDias(hoy, -3), materiales['INS-PRE'].id, 2, 'ajuste', -2, 45, 'Conteo físico: bolsas dañadas', idUsuario.marcelo)
+
+    // ── Negocios del dueño y sus ingresos y gastos (los carga Nain) ──
+    // El mármol (Jerusalén SRL) sale solo de las ventas y egresos del ERP. La ganadería se carga a mano.
+    const idGanaderia = Number(db.prepare("INSERT INTO negocios (nombre, origen, color, orden) VALUES ('Ganadería', 'manual', 'pasto', 2)").run().lastInsertRowid)
+    const idMarmol = db.prepare("SELECT id FROM negocios WHERE origen = 'erp' ORDER BY id LIMIT 1").get().id
+    const desdeMes = (n, d = 1) => `${sumarMeses(mesActual, -n)}-${String(d).padStart(2, '0')}`
+    const mov = (negocio_id, tipo, concepto, monto, moneda, frecuencia, fecha, nota = '', fecha_fin = null) => {
+      if (fecha > hoy) return
+      crearMovimiento(db, { negocio_id, tipo, concepto, monto, moneda, frecuencia, fecha, nota, fecha_fin }, idUsuario.nain)
+    }
+    // Ganadería: lo que se repite
+    mov(idGanaderia, 'gasto', 'Cuota de las vaquillas compradas a plazo', 2000, 'USD', 'mensual', desdeMes(10, 5), '24 cuotas, termina en 2028')
+    mov(idGanaderia, 'gasto', 'Sueldo del capataz y dos vaqueros', 9800, 'Bs', 'mensual', desdeMes(11, 1))
+    mov(idGanaderia, 'gasto', 'Sal mineral y suplemento para el ganado', 3100, 'Bs', 'mensual', desdeMes(11, 3))
+    mov(idGanaderia, 'gasto', 'Combustible de la camioneta de la estancia', 1450, 'Bs', 'mensual', desdeMes(11, 8))
+    mov(idGanaderia, 'gasto', 'Vacunas, vitaminas y veterinario', 960, 'USD', 'trimestral', desdeMes(11, 15), 'Aftosa y brucelosis según calendario')
+    mov(idGanaderia, 'gasto', 'Patente y registro de marca de ganado', 420, 'USD', 'anual', desdeMes(10, 20))
+    mov(idGanaderia, 'ingreso', 'Leche entregada a la quesería', 12600, 'Bs', 'mensual', desdeMes(11, 2), 'Pago a fin de mes')
+    mov(idGanaderia, 'ingreso', 'Alquiler de potrero a un vecino', 350, 'USD', 'mensual', desdeMes(6, 1))
+    // Ganadería: ventas y gastos de una sola vez
+    mov(idGanaderia, 'ingreso', 'Venta de dos vacas de descarte', 6000, 'USD', 'unico', desdeMes(0, 12), 'Comprador de Trinidad')
+    mov(idGanaderia, 'ingreso', 'Venta de lote de 14 novillos gordos', 9100, 'USD', 'unico', desdeMes(1, 18))
+    mov(idGanaderia, 'ingreso', 'Venta de 20 terneros destetados', 7400, 'USD', 'unico', desdeMes(3, 9))
+    mov(idGanaderia, 'ingreso', 'Venta de lote de novillos', 8300, 'USD', 'unico', desdeMes(5, 21))
+    mov(idGanaderia, 'gasto', 'Reparación del alambrado del potrero norte', 1300, 'USD', 'unico', desdeMes(1, 11))
+    mov(idGanaderia, 'gasto', 'Arreglo de la bomba de agua del atajado', 2650, 'Bs', 'unico', desdeMes(0, 9))
+    mov(idGanaderia, 'gasto', 'Compra de un toro reproductor', 3500, 'USD', 'unico', desdeMes(2, 14))
+    // Mármol: lo que no pasa por el ERP
+    mov(idMarmol, 'gasto', 'Cuota del préstamo de la cortadora puente', 1250, 'USD', 'mensual', desdeMes(8, 10), 'Banco, 36 cuotas')
+    mov(idMarmol, 'ingreso', 'Alquiler de un depósito del taller', 3500, 'Bs', 'mensual', desdeMes(4, 1))
   })()
 
   return { ok: true }
