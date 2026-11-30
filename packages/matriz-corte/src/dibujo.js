@@ -14,23 +14,23 @@ export function leerColores(elemento) {
   const css = getComputedStyle(elemento)
   const v = (nombre, defecto) => css.getPropertyValue(nombre).trim() || defecto
   return {
-    lienzo: v('--mc-lienzo', '#ebe7df'),
-    plancha: v('--mc-plancha', '#fbfaf7'),
-    planchaBorde: v('--mc-plancha-borde', '#1c1c1e'),
-    lineaMenor: v('--mc-linea-menor', 'rgba(28,28,30,0.07)'),
-    lineaMedia: v('--mc-linea-media', 'rgba(28,28,30,0.18)'),
-    lineaMayor: v('--mc-linea-mayor', 'rgba(156,125,67,0.55)'),
-    regla: v('--mc-regla', '#5f6266'),
-    vendido: v('--mc-vendido', '#2f7d5b'),
-    retazo: v('--mc-retazo', '#b8892f'),
-    merma: v('--mc-merma', '#a63d2f'),
+    lienzo: v('--mc-lienzo', '#ebe8de'),
+    plancha: v('--mc-plancha', '#fdfbf4'),
+    planchaBorde: v('--mc-plancha-borde', '#13241a'),
+    lineaMenor: v('--mc-linea-menor', 'rgba(19,36,26,0.06)'),
+    lineaMedia: v('--mc-linea-media', 'rgba(19,36,26,0.16)'),
+    lineaMayor: v('--mc-linea-mayor', 'rgba(11,74,34,0.45)'),
+    regla: v('--mc-regla', '#55605a'),
+    vendido: v('--mc-vendido', '#2e7d46'),
+    retazo: v('--mc-retazo', '#b4884a'),
+    merma: v('--mc-merma', '#a8231c'),
     relleno: Number(v('--mc-relleno-alfa', '0.32')),
-    textoCorte: v('--mc-texto-corte', '#1c1c1e'),
-    fondoEtiqueta: v('--mc-fondo-etiqueta', 'rgba(253,252,250,0.88)'),
-    seleccion: v('--mc-seleccion', '#c9a86a'),
+    textoCorte: v('--mc-texto-corte', '#13241a'),
+    fondoEtiqueta: v('--mc-fondo-etiqueta', 'rgba(253,251,244,0.92)'),
+    seleccion: v('--mc-seleccion', '#60971f'),
     invalido: v('--mc-invalido', '#a63d2f'),
-    tagFondo: v('--mc-tag-fondo', '#1c1c1e'),
-    tagTexto: v('--mc-tag-texto', '#fdfcfa'),
+    tagFondo: v('--mc-tag-fondo', '#13241a'),
+    tagTexto: v('--mc-tag-texto', '#fdfbf4'),
   }
 }
 
