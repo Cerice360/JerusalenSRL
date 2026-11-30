@@ -1,4 +1,6 @@
-// Formatos para Bolivia: Bs, coma decimal, punto de miles, fechas dd/mm/aaaa.
+// Formatos para Bolivia: coma decimal, punto de miles, fechas dd/mm/aaaa.
+// Dinero en dos monedas: bolivianos (Bs) y dólares (USD). Los montos del ERP se guardan en Bs
+// y cada documento guarda su tipo de cambio (Bs por 1 USD), así el histórico no cambia.
 
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 export const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -16,6 +18,61 @@ export function formatearNumero(n, decimales = 2) {
 /** «Bs 1.234,50». Con `entero` sin decimales: «Bs 1.235». */
 export function formatearBs(n, { entero = false } = {}) {
   return `Bs ${formatearNumero(n, entero ? 0 : 2)}`
+}
+
+/** «USD 1.234,50». Con `entero` sin decimales: «USD 1.235». */
+export function formatearUSD(n, { entero = false } = {}) {
+  return `USD ${formatearNumero(n, entero ? 0 : 2)}`
+}
+
+/** Monto en la moneda indicada. */
+export function formatearMoneda(n, moneda = 'USD', opciones = {}) {
+  return moneda === 'USD' ? formatearUSD(n, opciones) : formatearBs(n, opciones)
+}
+
+/** Tipo de cambio: «9,51 Bs por USD» */
+export function formatearTC(tc) {
+  return Number(tc) > 0 ? `${formatearNumero(tc, 2)} Bs por USD` : '—'
+}
+
+// ── Moneda en la que se muestran los montos del ERP ──
+// La pantalla elige USD o Bs. Para pasar de Bs a USD se usa el tipo de cambio del propio documento
+// (si se pasa `tc`) o, si no, el del día (el que se configuró con configurarMoneda).
+const vista = { moneda: 'USD', tc: null }
+
+export function configurarMoneda({ moneda, tc } = {}) {
+  if (moneda === 'USD' || moneda === 'Bs') vista.moneda = moneda
+  if (tc !== undefined) vista.tc = Number(tc) > 0 ? Number(tc) : null
+}
+export const monedaVista = () => vista.moneda
+export const tcVista = () => vista.tc
+
+/** Convierte un monto en Bs a la moneda de la pantalla. */
+export function enMonedaVista(montoBs, tc = null) {
+  const t = Number(tc) > 0 ? Number(tc) : vista.tc
+  if (vista.moneda === 'USD' && t) return Number(montoBs) / t
+  return Number(montoBs)
+}
+/** Moneda efectiva (si no hay tipo de cambio, se queda en Bs). */
+const monedaEfectiva = (tc) => (vista.moneda === 'USD' && (Number(tc) > 0 || vista.tc) ? 'USD' : 'Bs')
+
+/** Monto guardado en Bs, mostrado en la moneda elegida: «USD 1.234,50» o «Bs 8.580,00». */
+export function dinero(montoBs, { tc = null, entero = false } = {}) {
+  return formatearMoneda(enMonedaVista(montoBs, tc), monedaEfectiva(tc), { entero })
+}
+
+/** Versión corta para ejes de gráficos, en la moneda elegida. */
+export function dineroCorto(montoBs, { tc = null } = {}) {
+  const v = enMonedaVista(montoBs, tc)
+  const pre = monedaEfectiva(tc) === 'USD' ? 'USD' : 'Bs'
+  return formatearBsCorto(v).replace(/^Bs/, pre)
+}
+
+/** El otro valor, para mostrar debajo en chico: si se ve en USD devuelve «Bs …» y al revés. */
+export function dineroOtro(montoBs, { tc = null, entero = false } = {}) {
+  const t = Number(tc) > 0 ? Number(tc) : vista.tc
+  if (!t) return ''
+  return vista.moneda === 'USD' ? formatearBs(montoBs, { entero }) : formatearUSD(Number(montoBs) / t, { entero })
 }
 
 /** Versión corta para gráficos: Bs 12,3 mil · Bs 1,2 M */
@@ -49,6 +106,12 @@ export function sumarMes(mes, n) {
   const [a, m] = mes.split('-').map(Number)
   const t = a * 12 + (m - 1) + n
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`
+}
+
+/** Dólares para leer en voz alta. */
+export function usdParaVoz(n) {
+  const v = Math.round(Number(n) || 0)
+  return `${v < 0 ? 'menos ' : ''}${Math.abs(v)} dólares`
 }
 
 /** Número para leer en voz alta: sin separadores para que el sintetizador lo diga bien. */

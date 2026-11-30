@@ -1,6 +1,6 @@
 // Clientes: búsqueda, alta/edición y ficha con proformas, ventas y saldo.
 import { useState } from 'react'
-import { formatearBs, formatearFecha } from '@ui/formatos.js'
+import { dinero, formatearFecha } from '@ui/formatos.js'
 import { enlaceWhatsApp } from '@reportes/proformas.js'
 import { api, consulta } from '../api.js'
 import { Cabecera, Campo, Cargando, ErrorCarga, Estado, Icono, Modal, Tabla, useAccion, useDatos, usePuede } from '../componentes.jsx'
@@ -25,8 +25,8 @@ export default function Clientes() {
           { titulo: 'Teléfono', valor: (c) => c.telefono || '—' },
           { titulo: 'NIT / CI', valor: (c) => c.nit || '—' },
           { titulo: 'Compras', num: true, valor: (c) => c.ventas },
-          { titulo: 'Comprado', num: true, valor: (c) => formatearBs(c.comprado, { entero: true }) },
-          { titulo: 'Saldo', num: true, valor: (c) => (c.saldo > 0.005 ? <strong>{formatearBs(c.saldo)}</strong> : '0') },
+          { titulo: 'Comprado', num: true, valor: (c) => dinero(c.comprado, { entero: true }) },
+          { titulo: 'Saldo', num: true, valor: (c) => (c.saldo > 0.005 ? <strong>{dinero(c.saldo)}</strong> : '0') },
         ]} />
       )}
       {editar ? <EditarCliente cliente={editar} alCerrar={() => setEditar(null)} alGuardar={() => { setEditar(null); recargar() }} /> : null}
@@ -88,15 +88,15 @@ function FichaCliente({ id, alCerrar, alEditar, puedeEditar }) {
             { titulo: 'Código', valor: (v) => <a href={`#/ventas/${v.id}`} onClick={alCerrar}>{v.codigo}</a> },
             { titulo: 'Fecha', valor: (v) => formatearFecha(v.fecha) },
             { titulo: 'Estado', valor: (v) => <Estado valor={v.estado === 'anulada' ? 'anulada' : v.estadoPago} /> },
-            { titulo: 'Total', num: true, valor: (v) => formatearBs(v.total) },
-            { titulo: 'Saldo', num: true, valor: (v) => formatearBs(v.saldo) },
+            { titulo: 'Total', num: true, valor: (v) => dinero(v.total) },
+            { titulo: 'Saldo', num: true, valor: (v) => dinero(v.saldo) },
           ]} />
           <h3>Proformas</h3>
           <Tabla etiqueta="Proformas del cliente" filas={c.proformas} vacio="Sin proformas." columnas={[
             { titulo: 'Código', valor: (p) => <a href={`#/proformas/${p.id}`} onClick={alCerrar}>{p.codigo}</a> },
             { titulo: 'Fecha', valor: (p) => formatearFecha(p.fecha) },
             { titulo: 'Estado', valor: (p) => <Estado valor={p.estado} /> },
-            { titulo: 'Total', num: true, valor: (p) => formatearBs(p.total) },
+            { titulo: 'Total', num: true, valor: (p) => dinero(p.total) },
           ]} />
         </div>
       )}

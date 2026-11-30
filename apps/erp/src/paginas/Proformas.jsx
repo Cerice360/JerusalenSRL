@@ -1,7 +1,7 @@
 // Proformas: lista con filtros, editor (nueva/editar), detalle con PDF, WhatsApp, estados y conversión en venta.
 import { useEffect, useState } from 'react'
 import { ESTADOS_PROFORMA, enlaceWhatsApp, textoWhatsApp, transicionPermitida } from '@reportes/proformas.js'
-import { formatearBs, formatearFecha, formatearNumero } from '@ui/formatos.js'
+import { dinero, formatearFecha, formatearNumero } from '@ui/formatos.js'
 import { api, consulta } from '../api.js'
 import { EditorItems, itemVacio, itemsParaApi } from '../editorItems.jsx'
 import { generarPdfProforma } from '../pdf.js'
@@ -54,9 +54,9 @@ function ListaProformas({ params }) {
             { titulo: 'Vendedor', valor: (p) => p.vendedor },
             { titulo: 'Estado', valor: (p) => <Estado valor={p.estado} /> },
             { titulo: 'Vence', valor: (p) => (['enviada', 'aceptada'].includes(p.estado) ? formatearFecha(p.vence) : '—') },
-            { titulo: 'Total', num: true, valor: (p) => formatearBs(p.total) },
+            { titulo: 'Total', num: true, valor: (p) => dinero(p.total) },
           ]}
-          pie={datos?.length ? <tr><td colSpan={6}>{datos.length} proformas</td><td className="num">{formatearBs(total)}</td></tr> : null} />
+          pie={datos?.length ? <tr><td colSpan={6}>{datos.length} proformas</td><td className="num">{dinero(total)}</td></tr> : null} />
       )}
     </>
   )
@@ -172,7 +172,7 @@ function DetalleProforma({ id }) {
 
   return (
     <>
-      <Cabecera titulo={`Proforma ${p.codigo}`} subtitulo={<><Estado valor={p.estado} /> {p.cliente} · {formatearBs(p.total)}</>} volver="proformas"
+      <Cabecera titulo={`Proforma ${p.codigo}`} subtitulo={<><Estado valor={p.estado} /> {p.cliente} · {dinero(p.total)}</>} volver="proformas"
         acciones={
           <>
             <button type="button" className="boton" onClick={() => generarPdfProforma(p, ajustes?.empresa, ajustes?.proformas?.condiciones).catch((e) => notificar(`No se pudo crear el PDF: ${e.message}`, 'error'))}><Icono nombre="pdf" /> PDF</button>
@@ -189,13 +189,13 @@ function DetalleProforma({ id }) {
             { titulo: 'Descripción', valor: (i) => i.descripcion },
             { titulo: 'Medidas', valor: (i) => (i.ancho_cm && i.alto_cm ? `${formatearNumero(i.ancho_cm, 0)} × ${formatearNumero(i.alto_cm, 0)} cm${i.piezas > 1 ? ` × ${i.piezas}` : ''}` : '—') },
             { titulo: 'Cantidad', num: true, valor: (i) => `${formatearNumero(i.cantidad)} ${i.unidad === 'm2' ? 'm²' : i.unidad}` },
-            { titulo: 'Precio', num: true, valor: (i) => formatearBs(i.precio_unit) },
-            { titulo: 'Total', num: true, valor: (i) => formatearBs(i.total) },
+            { titulo: 'Precio', num: true, valor: (i) => dinero(i.precio_unit) },
+            { titulo: 'Total', num: true, valor: (i) => dinero(i.total) },
           ]} pie={
             <>
-              <tr><td colSpan={4}>Subtotal</td><td className="num">{formatearBs(p.subtotal)}</td></tr>
-              {p.descuento_pct > 0 ? <tr><td colSpan={4}>Descuento {formatearNumero(p.descuento_pct, 1)} %</td><td className="num">− {formatearBs(p.subtotal - p.total)}</td></tr> : null}
-              <tr><td colSpan={4}><strong>Total</strong></td><td className="num"><strong>{formatearBs(p.total)}</strong></td></tr>
+              <tr><td colSpan={4}>Subtotal</td><td className="num">{dinero(p.subtotal)}</td></tr>
+              {p.descuento_pct > 0 ? <tr><td colSpan={4}>Descuento {formatearNumero(p.descuento_pct, 1)} %</td><td className="num">− {dinero(p.subtotal - p.total)}</td></tr> : null}
+              <tr><td colSpan={4}><strong>Total</strong></td><td className="num"><strong>{dinero(p.total)}</strong></td></tr>
             </>
           } />
           {p.notas ? <p className="suave" style={{ marginTop: 12, whiteSpace: 'pre-line' }}>{p.notas}</p> : null}
@@ -242,7 +242,7 @@ function DetalleProforma({ id }) {
             }}>Registrar venta</button>
           </>
         }>
-          <p>Se creará la venta por <strong>{formatearBs(p.total)}</strong> con los mismos ítems.</p>
+          <p>Se creará la venta por <strong>{dinero(p.total)}</strong> con los mismos ítems.</p>
           <div className="formulario">
             <Campo etiqueta="Anticipo / pago ahora (Bs)" type="number" min="0" step="0.01" value={pago.monto} onChange={(e) => setPago({ ...pago, monto: e.target.value })} ayuda="Deja 0 si todavía no pagó." />
             <Campo etiqueta="Forma de pago" como="select" value={pago.metodo} onChange={(e) => setPago({ ...pago, metodo: e.target.value })}>

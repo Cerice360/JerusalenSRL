@@ -1,14 +1,14 @@
 // Reportes y gráficas: productos, estacionalidad, tendencias, compras, vendedores y mermas.
 import { useState } from 'react'
 import { BarrasH, Columnas } from '@ui/graficos.jsx'
-import { formatearBs, formatearBsCorto, formatearMes, formatearNumero, formatearPorcentaje, formatearUnidad, MESES_CORTOS } from '@ui/formatos.js'
+import { dinero, dineroCorto, formatearMes, formatearNumero, formatearPorcentaje, formatearUnidad, MESES_CORTOS } from '@ui/formatos.js'
 import { consulta } from '../api.js'
 import { Cabecera, Campo, Cargando, ErrorCarga, Estado, Kpi, SelectorSucursal, Tabla, useDatos } from '../componentes.jsx'
 
 export default function Reportes() {
   const [f, setF] = useState({ desde: '', hasta: '', sucursal: '', por: 'total' })
   const { datos: d, error, cargando, recargar } = useDatos(`/reportes${consulta(f)}`)
-  const fmtProducto = f.por === 'total' ? (v) => formatearBs(v, { entero: true }) : (v) => `${formatearNumero(v, 1)} m²`
+  const fmtProducto = f.por === 'total' ? (v) => dinero(v, { entero: true }) : (v) => `${formatearNumero(v, 1)} m²`
   return (
     <>
       <Cabecera titulo="Reportes" subtitulo={d ? `Del ${d.desde.split('-').reverse().join('/')} al ${d.hasta.split('-').reverse().join('/')}` : 'Últimos 12 meses'} />
@@ -25,8 +25,8 @@ export default function Reportes() {
       {cargando && !d ? <Cargando texto="Calculando reportes…" /> : d ? (
         <div className="pila">
           <div className="rejilla" style={{ '--min': '240px' }}>
-            <Kpi etiqueta="Producto más exitoso" valor={<span style={{ fontSize: 18, fontFamily: 'var(--sans)' }}>{d.exito.masExitoso?.nombre ?? '—'}</span>} detalle={d.exito.masExitoso ? `${formatearBs(d.exito.masExitoso.total, { entero: true })} · margen ${formatearPorcentaje(d.exito.masExitoso.margenPct, 0)}` : ''} />
-            <Kpi etiqueta="Producto menos exitoso" valor={<span style={{ fontSize: 18, fontFamily: 'var(--sans)' }}>{d.exito.menosExitoso?.nombre ?? '—'}</span>} detalle={d.exito.menosExitoso ? `${formatearBs(d.exito.menosExitoso.total, { entero: true })} vendidos` : ''} />
+            <Kpi etiqueta="Producto más exitoso" valor={<span style={{ fontSize: 18, fontFamily: 'var(--sans)' }}>{d.exito.masExitoso?.nombre ?? '—'}</span>} detalle={d.exito.masExitoso ? `${dinero(d.exito.masExitoso.total, { entero: true })} · margen ${formatearPorcentaje(d.exito.masExitoso.margenPct, 0)}` : ''} />
+            <Kpi etiqueta="Producto menos exitoso" valor={<span style={{ fontSize: 18, fontFamily: 'var(--sans)' }}>{d.exito.menosExitoso?.nombre ?? '—'}</span>} detalle={d.exito.menosExitoso ? `${dinero(d.exito.menosExitoso.total, { entero: true })} vendidos` : ''} />
             <Kpi etiqueta="Moda del momento" valor={<span style={{ fontSize: 18, fontFamily: 'var(--sans)' }}>{d.tendencias.find((t) => t.estado === 'moda')?.nombre ?? 'Sin modas nuevas'}</span>} detalle={d.tendencias[0]?.estado === 'moda' ? `+${formatearNumero(d.tendencias[0].crecimientoPct, 0)} % en 8 semanas` : ''} />
           </div>
 
@@ -37,14 +37,14 @@ export default function Reportes() {
 
           <section className="tarjeta">
             <h2>Ventas por mes</h2>
-            <Columnas titulo="Ventas por mes" datos={d.porMes.map((m) => ({ etiqueta: formatearMes(m.mes, { corto: true }), detalle: `${formatearMes(m.mes)} · ${m.cantidad} ventas`, valor: m.total }))} formato={(v) => formatearBs(v, { entero: true })} formatoEje={formatearBsCorto} alto={240} />
+            <Columnas titulo="Ventas por mes" datos={d.porMes.map((m) => ({ etiqueta: formatearMes(m.mes, { corto: true }), detalle: `${formatearMes(m.mes)} · ${m.cantidad} ventas`, valor: m.total }))} formato={(v) => dinero(v, { entero: true })} formatoEje={dineroCorto} alto={240} />
           </section>
 
           <div className="rejilla" style={{ '--min': '420px' }}>
             <section className="tarjeta">
               <h2>¿Qué día se vende más?</h2>
               <p className="suave">Promedio vendido por día de la semana.</p>
-              <Columnas titulo="Venta promedio por día de la semana" datos={d.porDiaSemana.map((x) => ({ etiqueta: x.nombre.slice(0, 3), detalle: `${x.nombre} · ${x.cantidad} ventas en total`, valor: x.promedioPorDia }))} formato={(v) => formatearBs(v, { entero: true })} formatoEje={formatearBsCorto} />
+              <Columnas titulo="Venta promedio por día de la semana" datos={d.porDiaSemana.map((x) => ({ etiqueta: x.nombre.slice(0, 3), detalle: `${x.nombre} · ${x.cantidad} ventas en total`, valor: x.promedioPorDia }))} formato={(v) => dinero(v, { entero: true })} formatoEje={dineroCorto} />
             </section>
             <section className="tarjeta">
               <h2>Estacionalidad</h2>
@@ -77,7 +77,7 @@ export default function Reportes() {
               { titulo: 'Stock / mínimo', num: true, valor: (c) => `${formatearNumero(c.stock, 0)} / ${formatearNumero(c.minimo, 0)}` },
               { titulo: 'Demanda 30 días', num: true, valor: (c) => formatearNumero(c.demandaProyectada, 1) },
               { titulo: 'Comprar', num: true, valor: (c) => <strong>{c.sugerido} {formatearUnidad(c.unidad)}</strong> },
-              { titulo: 'Costo estimado', num: true, valor: (c) => formatearBs(c.costoEstimado, { entero: true }) },
+              { titulo: 'Costo estimado', num: true, valor: (c) => dinero(c.costoEstimado, { entero: true }) },
             ]} />
           </section>
 
@@ -91,7 +91,7 @@ export default function Reportes() {
               { titulo: 'Vencidas', num: true, valor: (v) => v.vencidas },
               { titulo: 'Abiertas', num: true, valor: (v) => v.abiertas },
               { titulo: 'Conversión', num: true, valor: (v) => <strong>{formatearPorcentaje(v.tasaPct, 0)}</strong> },
-              { titulo: 'Vendido', num: true, valor: (v) => formatearBs(v.montoVendido, { entero: true }) },
+              { titulo: 'Vendido', num: true, valor: (v) => dinero(v.montoVendido, { entero: true }) },
             ]} />
             <div className="seccion"><BarrasH titulo="Tasa de conversión" datos={d.vendedores.map((v) => ({ etiqueta: v.nombre, valor: v.tasaPct }))} formato={(v) => formatearPorcentaje(v, 0)} /></div>
           </section>

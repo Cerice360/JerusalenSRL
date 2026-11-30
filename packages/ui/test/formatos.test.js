@@ -24,3 +24,25 @@ describe('formatos bolivianos', () => {
     expect(bsParaVoz(-200)).toBe('menos 200 bolivianos')
   })
 })
+
+describe('dinero en USD y Bs', () => {
+  it('formatos de dólar y tipo de cambio', async () => {
+    const f = await import('../src/formatos.js')
+    expect(f.formatearUSD(2000)).toBe('USD 2.000,00')
+    expect(f.formatearUSD(1234.5, { entero: true })).toBe('USD 1.235')
+    expect(f.formatearTC(9.5)).toBe('9,50 Bs por USD')
+    expect(f.usdParaVoz(6000)).toBe('6000 dólares')
+  })
+  it('convierte con el tipo de cambio del documento y, si no hay, con el del día', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ moneda: 'USD', tc: 10 })
+    expect(f.dinero(1000)).toBe('USD 100,00')
+    expect(f.dinero(960, { tc: 9.6 })).toBe('USD 100,00') // el histórico usa su propio tipo de cambio
+    expect(f.dineroOtro(960, { tc: 9.6 })).toBe('Bs 960,00')
+    f.configurarMoneda({ moneda: 'Bs' })
+    expect(f.dinero(1000)).toBe('Bs 1.000,00')
+    f.configurarMoneda({ moneda: 'USD', tc: null })
+    expect(f.dinero(1000)).toBe('Bs 1.000,00') // sin tipo de cambio no inventa dólares
+    f.configurarMoneda({ moneda: 'USD', tc: 10 })
+  })
+})

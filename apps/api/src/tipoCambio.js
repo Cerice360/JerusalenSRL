@@ -10,6 +10,7 @@
 // se cambia solo la función extraerValor de este archivo.
 import { guardarAjuste, leerAjuste } from './db.js'
 import { hoy } from './config.js'
+import { completarSinTC } from './migraciones.js'
 
 export const TIPOS_TC = {
   paralelo: { nombre: 'Dólar paralelo', corto: 'Paralelo', env: 'TC_PARALELO', ajuste: 'paralelo' },
@@ -133,6 +134,7 @@ export function guardarTC(db, { tipo, valor, fecha = hoy(), fuente = '', manual 
   const v = Math.round(Number(valor) * 10000) / 10000
   if (!enRango(v)) throw new Error('El valor del dólar no es válido.')
   const info = db.prepare('INSERT INTO tipos_cambio (tipo, valor, fecha, fuente, manual, usuario_id) VALUES (?,?,?,?,?,?)').run(tipo, v, fecha, fuente, manual ? 1 : 0, usuarioId)
+  completarSinTC(db)
   return db.prepare('SELECT * FROM tipos_cambio WHERE id = ?').get(info.lastInsertRowid)
 }
 

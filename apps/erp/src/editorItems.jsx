@@ -1,6 +1,6 @@
 // Editor de ítems de proformas y ventas, con cálculo en vivo (mismas reglas que la API).
 import { cantidadItem, calcularTotales, totalItem, TIPOS_ITEM } from '@reportes/proformas.js'
-import { formatearBs, formatearNumero } from '@ui/formatos.js'
+import { formatearBs, formatearNumero, formatearUSD, tcVista } from '@ui/formatos.js'
 import { Campo, Icono, useDatos } from './componentes.jsx'
 
 export const itemVacio = () => ({ tipo: 'pieza', material_id: '', descripcion: '', ancho_cm: '', alto_cm: '', piezas: 1, cantidad: '', unidad: 'm2', precio_unit: '' })
@@ -80,6 +80,7 @@ export function EditorItems({ items, setItems, descuento, setDescuento }) {
             </li>
             {t.descuento > 0 ? <li><span>Descuento</span><span className="num">− {formatearBs(t.descuento)}</span></li> : null}
             <li className="total-final"><span>Total</span><span className="num">{formatearBs(t.total)}</span></li>
+            {tcVista() ? <li className="suave"><span>Equivale a</span><span className="num">{formatearUSD(t.total / tcVista())}</span></li> : null}
           </ul>
           <p className="suave" style={{ fontSize: 12, margin: '6px 0 0' }}>{formatearNumero(items.reduce((s, i) => s + (['pieza', 'plancha'].includes(i.tipo) ? cantidadItem({ ...i, cantidad: Number(i.cantidad) || 0 }) : 0), 0))} m² de material</p>
         </div>

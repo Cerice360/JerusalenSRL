@@ -1,7 +1,7 @@
 // Contabilidad simple: resultado mensual (general y por sucursal), egresos, cuentas por cobrar y libro CSV.
 import { useState } from 'react'
 import { Columnas } from '@ui/graficos.jsx'
-import { formatearBs, formatearBsCorto, formatearFecha, formatearMes } from '@ui/formatos.js'
+import { dinero, dineroCorto, formatearFecha, formatearMes } from '@ui/formatos.js'
 import { enlaceWhatsApp } from '@reportes/proformas.js'
 import { api, consulta, descargar } from '../api.js'
 import { Cabecera, Campo, Cargando, Confirmar, ErrorCarga, Icono, Kpi, Modal, Pestanas, SelectorSucursal, Tabla, useAccion, useApp, useDatos, usePuede } from '../componentes.jsx'
@@ -39,25 +39,25 @@ function Resultado() {
     <>
       <div className="filtros"><SelectorSucursal valor={sucursal} alCambiar={(v) => setSucursal(v ?? '')} /></div>
       <div className="rejilla" style={{ '--min': '200px' }}>
-        <Kpi etiqueta="Ingresos 12 meses" valor={formatearBs(d.totales.ingresos, { entero: true })} detalle={`Cobrado: ${formatearBs(d.totales.cobrado, { entero: true })}`} />
-        <Kpi etiqueta="Egresos 12 meses" valor={formatearBs(d.totales.egresos, { entero: true })} />
-        <Kpi etiqueta="Resultado 12 meses" valor={formatearBs(d.totales.resultado, { entero: true })} detalle={d.totales.ingresos ? `${Math.round((d.totales.resultado / d.totales.ingresos) * 100)} % de los ingresos` : ''} />
-        <Kpi etiqueta={`Resultado de ${formatearMes(ultimo.mes).split(' de ')[0]}`} valor={formatearBs(ultimo.resultado, { entero: true })} detalle="Mes en curso: la planilla se registra al cerrarla" />
+        <Kpi etiqueta="Ingresos 12 meses" valor={dinero(d.totales.ingresos, { entero: true })} detalle={`Cobrado: ${dinero(d.totales.cobrado, { entero: true })}`} />
+        <Kpi etiqueta="Egresos 12 meses" valor={dinero(d.totales.egresos, { entero: true })} />
+        <Kpi etiqueta="Resultado 12 meses" valor={dinero(d.totales.resultado, { entero: true })} detalle={d.totales.ingresos ? `${Math.round((d.totales.resultado / d.totales.ingresos) * 100)} % de los ingresos` : ''} />
+        <Kpi etiqueta={`Resultado de ${formatearMes(ultimo.mes).split(' de ')[0]}`} valor={dinero(ultimo.resultado, { entero: true })} detalle="Mes en curso: la planilla se registra al cerrarla" />
       </div>
       <section className="tarjeta seccion">
         <h2>Ingresos y egresos por mes</h2>
         <Columnas titulo="Ingresos y egresos por mes" series={[{ clave: 'ingresos', nombre: 'Ingresos' }, { clave: 'egresos', nombre: 'Egresos' }]}
           datos={d.meses.map((m) => ({ etiqueta: formatearMes(m.mes, { corto: true }), detalle: formatearMes(m.mes), ingresos: m.ingresos, egresos: m.egresos }))}
-          formato={(v) => formatearBs(v, { entero: true })} formatoEje={formatearBsCorto} alto={260} />
+          formato={(v) => dinero(v, { entero: true })} formatoEje={dineroCorto} alto={260} />
       </section>
       <section className="seccion">
         <Tabla etiqueta="Resultado mensual" filas={[...d.meses].reverse()} clave="mes" columnas={[
           { titulo: 'Mes', valor: (m) => <strong>{formatearMes(m.mes)}</strong> },
           { titulo: 'Ventas', num: true, valor: (m) => m.ventas },
-          { titulo: 'Ingresos', num: true, valor: (m) => formatearBs(m.ingresos, { entero: true }) },
-          { titulo: 'Cobrado', num: true, valor: (m) => formatearBs(m.cobrado, { entero: true }) },
-          { titulo: 'Egresos', num: true, valor: (m) => formatearBs(m.egresos, { entero: true }) },
-          { titulo: 'Resultado', num: true, valor: (m) => <strong style={{ color: m.resultado < 0 ? 'var(--peligro)' : undefined }}>{formatearBs(m.resultado, { entero: true })}</strong> },
+          { titulo: 'Ingresos', num: true, valor: (m) => dinero(m.ingresos, { entero: true }) },
+          { titulo: 'Cobrado', num: true, valor: (m) => dinero(m.cobrado, { entero: true }) },
+          { titulo: 'Egresos', num: true, valor: (m) => dinero(m.egresos, { entero: true }) },
+          { titulo: 'Resultado', num: true, valor: (m) => <strong style={{ color: m.resultado < 0 ? 'var(--peligro)' : undefined }}>{dinero(m.resultado, { entero: true })}</strong> },
         ]} />
       </section>
       {!sucursal ? (
@@ -65,10 +65,10 @@ function Resultado() {
           <h2>Por sucursal — {formatearMes(ultimo.mes)}</h2>
           <Tabla etiqueta="Resultado por sucursal" filas={d.porSucursal} columnas={[
             { titulo: 'Sucursal', valor: (s) => s.nombre },
-            { titulo: 'Ingresos', num: true, valor: (s) => formatearBs(s.ingresos, { entero: true }) },
-            { titulo: 'Egresos', num: true, valor: (s) => formatearBs(s.egresos, { entero: true }) },
-            { titulo: 'Principal gasto', valor: (s) => (s.porCategoria[0] ? `${s.porCategoria[0].nombre} (${formatearBs(s.porCategoria[0].monto, { entero: true })})` : '—') },
-            { titulo: 'Resultado', num: true, valor: (s) => formatearBs(s.resultado, { entero: true }) },
+            { titulo: 'Ingresos', num: true, valor: (s) => dinero(s.ingresos, { entero: true }) },
+            { titulo: 'Egresos', num: true, valor: (s) => dinero(s.egresos, { entero: true }) },
+            { titulo: 'Principal gasto', valor: (s) => (s.porCategoria[0] ? `${s.porCategoria[0].nombre} (${dinero(s.porCategoria[0].monto, { entero: true })})` : '—') },
+            { titulo: 'Resultado', num: true, valor: (s) => dinero(s.resultado, { entero: true }) },
           ]} />
         </section>
       ) : null}
@@ -104,9 +104,9 @@ function Egresos() {
           { titulo: 'Categoría', valor: (e) => CATEGORIAS[e.categoria] },
           { titulo: 'Descripción', valor: (e) => <>{e.descripcion}{e.proveedor ? <small className="suave"> · {e.proveedor}</small> : null}</> },
           { titulo: 'Sucursal', valor: (e) => e.sucursal.split(' — ')[0] },
-          { titulo: 'Monto', num: true, valor: (e) => formatearBs(e.monto) },
+          { titulo: 'Monto', num: true, valor: (e) => dinero(e.monto) },
           { titulo: '', valor: (e) => (escribe && !e.planilla_id ? <button type="button" className="boton boton-chico boton-texto" onClick={() => setBorrar(e)} aria-label={`Borrar ${e.descripcion}`}><Icono nombre="basura" /></button> : null) },
-        ]} pie={datos?.length ? <tr><td colSpan={4}>{datos.length} egresos</td><td className="num">{formatearBs(datos.reduce((s, e) => s + e.monto, 0))}</td><td /></tr> : null} />
+        ]} pie={datos?.length ? <tr><td colSpan={4}>{datos.length} egresos</td><td className="num">{dinero(datos.reduce((s, e) => s + e.monto, 0))}</td><td /></tr> : null} />
       )}
       {nuevo ? (
         <Modal titulo="Registrar gasto" alCerrar={() => setNuevo(null)} ancho="560px">
@@ -131,7 +131,7 @@ function Egresos() {
           </form>
         </Modal>
       ) : null}
-      {borrar ? <Confirmar titulo="Borrar gasto" peligro textoBoton="Borrar" texto={`¿Borrar «${borrar.descripcion}» por ${formatearBs(borrar.monto)}?`} alCerrar={() => setBorrar(null)}
+      {borrar ? <Confirmar titulo="Borrar gasto" peligro textoBoton="Borrar" texto={`¿Borrar «${borrar.descripcion}» por ${dinero(borrar.monto)}?`} alCerrar={() => setBorrar(null)}
         alConfirmar={async () => { const r = await ejecutar(() => api.del(`/egresos/${borrar.id}`), 'Gasto borrado.'); if (r) recargar(); return Boolean(r) }} /> : null}
     </>
   )
@@ -149,8 +149,8 @@ function PorCobrar() {
       {cargando && !datos ? <Cargando /> : datos ? (
         <>
           <div className="rejilla" style={{ '--min': '220px' }}>
-            <Kpi etiqueta="Total por cobrar" valor={formatearBs(datos.total, { entero: true })} detalle={`${datos.filas.length} ventas`} />
-            <Kpi etiqueta="Con más de 30 días" valor={formatearBs(datos.filas.filter((f) => dias(f.fecha) > 30).reduce((s, f) => s + f.saldo, 0), { entero: true })} />
+            <Kpi etiqueta="Total por cobrar" valor={dinero(datos.total, { entero: true })} detalle={`${datos.filas.length} ventas`} />
+            <Kpi etiqueta="Con más de 30 días" valor={dinero(datos.filas.filter((f) => dias(f.fecha) > 30).reduce((s, f) => s + f.saldo, 0), { entero: true })} />
           </div>
           <section className="seccion">
             <Tabla etiqueta="Cuentas por cobrar" filas={datos.filas} columnas={[
@@ -159,9 +159,9 @@ function PorCobrar() {
               { titulo: 'Días', num: true, valor: (f) => dias(f.fecha) },
               { titulo: 'Cliente', valor: (f) => f.cliente },
               { titulo: 'Vendedor', valor: (f) => f.vendedor },
-              { titulo: 'Total', num: true, valor: (f) => formatearBs(f.total) },
-              { titulo: 'Saldo', num: true, valor: (f) => <strong>{formatearBs(f.saldo)}</strong> },
-              { titulo: '', valor: (f) => (f.telefono ? <a className="boton boton-chico" target="_blank" rel="noopener noreferrer" href={enlaceWhatsApp(f.telefono, `Hola ${f.cliente.split(' ')[0]}, le saluda Jerusalén. Le recordamos el saldo de ${formatearBs(f.saldo)} de la venta ${f.codigo}. ¡Gracias!`)}><Icono nombre="whatsapp" /> Recordar</a> : null) },
+              { titulo: 'Total', num: true, valor: (f) => dinero(f.total) },
+              { titulo: 'Saldo', num: true, valor: (f) => <strong>{dinero(f.saldo)}</strong> },
+              { titulo: '', valor: (f) => (f.telefono ? <a className="boton boton-chico" target="_blank" rel="noopener noreferrer" href={enlaceWhatsApp(f.telefono, `Hola ${f.cliente.split(' ')[0]}, le saluda Jerusalén. Le recordamos el saldo de ${dinero(f.saldo)} de la venta ${f.codigo}. ¡Gracias!`)}><Icono nombre="whatsapp" /> Recordar</a> : null) },
             ]} />
           </section>
         </>

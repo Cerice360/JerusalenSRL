@@ -18,7 +18,7 @@ export const AJUSTES_POR_DEFECTO = {
   },
   proformas: {
     validez_dias: 15,
-    condiciones: 'Precios en bolivianos. Anticipo del 50 % para iniciar el trabajo. Medidas finales se confirman en obra. Plazo de entrega a coordinar.',
+    condiciones: 'Precios en bolivianos; el equivalente en dólares usa el tipo de cambio indicado en la proforma. Anticipo del 50 % para iniciar el trabajo. Medidas finales se confirman en obra. Plazo de entrega a coordinar.',
   },
   planilla: PLANILLA_POR_DEFECTO,
 }

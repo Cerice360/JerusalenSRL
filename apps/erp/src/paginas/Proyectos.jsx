@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { calcularCostoProyecto, INSUMOS_TIPICOS } from '@reportes/costos.js'
 import { BarrasH } from '@ui/graficos.jsx'
-import { formatearBs, formatearFecha, formatearNumero, formatearUnidad } from '@ui/formatos.js'
+import { dinero, formatearFecha, formatearNumero, formatearUnidad } from '@ui/formatos.js'
 import { api, consulta } from '../api.js'
 import { Cabecera, Campo, Cargando, ErrorCarga, Estado, Icono, Pestanas, SelectorCliente, SelectorSucursal, Tabla, ir, useAccion, useApp, useDatos, usePuede } from '../componentes.jsx'
 
@@ -42,8 +42,8 @@ function Lista({ params }) {
               { titulo: 'Fecha', valor: (p) => formatearFecha(p.fecha) },
               { titulo: 'Estado', valor: (p) => <Estado valor={p.estado} /> },
               { titulo: 'm²', num: true, valor: (p) => formatearNumero(p.m2) },
-              { titulo: 'Costo', num: true, valor: (p) => formatearBs(p.costo_total, { entero: true }) },
-              { titulo: 'Precio', num: true, valor: (p) => formatearBs(p.precio, { entero: true }) },
+              { titulo: 'Costo', num: true, valor: (p) => dinero(p.costo_total, { entero: true }) },
+              { titulo: 'Precio', num: true, valor: (p) => dinero(p.precio, { entero: true }) },
             ]} />
           )}
         </>
@@ -67,7 +67,7 @@ function Produccion() {
       {cargando && !datos ? <Cargando /> : datos ? (
         <div className="rejilla" style={{ '--min': '380px' }}>
           <section className="tarjeta"><h2>m² vendidos por producto</h2>
-            <BarrasH titulo="m² vendidos por producto" datos={datos.vendidos.map((p) => ({ etiqueta: p.nombre, valor: p.cantidad, detalle: formatearBs(p.total, { entero: true }) }))} formato={(v) => `${formatearNumero(v, 1)} m²`} />
+            <BarrasH titulo="m² vendidos por producto" datos={datos.vendidos.map((p) => ({ etiqueta: p.nombre, valor: p.cantidad, detalle: dinero(p.total, { entero: true }) }))} formato={(v) => `${formatearNumero(v, 1)} m²`} />
           </section>
           <section className="tarjeta"><h2>m² colocados (proyectos terminados)</h2>
             <BarrasH titulo="m² colocados" datos={datos.colocados.map((p) => ({ etiqueta: p.nombre, valor: p.m2, detalle: `${p.proyectos} proy.` }))} formato={(v) => `${formatearNumero(v, 1)} m²`} />
@@ -182,20 +182,20 @@ function Calculadora({ id }) {
 
         <aside className="tarjeta calc-resultado" aria-live="polite">
           <p className="kpi-etiqueta">Precio del trabajo</p>
-          <p className="calc-precio">{formatearBs(c.precio)}</p>
-          <p className="suave">{formatearBs(c.precioM2)} por m² · ganancia {formatearBs(c.ganancia)}</p>
+          <p className="calc-precio">{dinero(c.precio)}</p>
+          <p className="suave">{dinero(c.precioM2)} por m² · ganancia {dinero(c.ganancia)}</p>
           {!c.ok ? <p className="aviso aviso-error">{c.errores[0]}</p> : null}
           <ul className="lista-simple seccion">
             <li><span>Superficie</span><span className="num">{formatearNumero(c.m2)} m²</span></li>
             <li><span>Con desperdicio ({formatearNumero(e.desperdicio_pct, 0)} %)</span><span className="num">{formatearNumero(c.m2ConDesperdicio)} m²</span></li>
             <li><span>Planchas a usar</span><span className="num">{c.planchas}</span></li>
-            <li><span>Material</span><span className="num">{formatearBs(D.material)}</span></li>
-            <li><span className="suave">· de eso, desperdicio</span><span className="num suave">{formatearBs(D.desperdicio)}</span></li>
-            {c.insumos.map((i) => <li key={i.nombre}><span>{i.nombre} ({i.envases} bolsas)</span><span className="num">{formatearBs(i.costo)}</span></li>)}
-            <li><span>Mano de obra</span><span className="num">{formatearBs(D.manoObra)}</span></li>
-            <li><span>Otros</span><span className="num">{formatearBs(D.otros)}</span></li>
-            <li><strong>Costo total</strong><strong className="num">{formatearBs(c.costoTotal)}</strong></li>
-            <li><span>Costo por m²</span><span className="num">{formatearBs(c.costoM2)}</span></li>
+            <li><span>Material</span><span className="num">{dinero(D.material)}</span></li>
+            <li><span className="suave">· de eso, desperdicio</span><span className="num suave">{dinero(D.desperdicio)}</span></li>
+            {c.insumos.map((i) => <li key={i.nombre}><span>{i.nombre} ({i.envases} bolsas)</span><span className="num">{dinero(i.costo)}</span></li>)}
+            <li><span>Mano de obra</span><span className="num">{dinero(D.manoObra)}</span></li>
+            <li><span>Otros</span><span className="num">{dinero(D.otros)}</span></li>
+            <li><strong>Costo total</strong><strong className="num">{dinero(c.costoTotal)}</strong></li>
+            <li><span>Costo por m²</span><span className="num">{dinero(c.costoM2)}</span></li>
           </ul>
           {escribe ? (
             <div className="pila seccion">

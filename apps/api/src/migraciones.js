@@ -22,6 +22,13 @@ const DOCUMENTOS = [
   { tabla: 'proyectos', uso: 'costos' },
 ]
 
+/** Documentos que todavía no tienen tipo de cambio (p. ej. de antes de cargar el primero): se completan una sola vez. */
+export function completarSinTC(db) {
+  for (const { tabla, uso } of DOCUMENTOS) {
+    db.exec(`UPDATE ${tabla} SET tc_tipo = ${usoTC(uso)}, tc = ${valorTC(usoTC(uso), `${tabla}.fecha`)} WHERE tc IS NULL`)
+  }
+}
+
 const columnas = (db, tabla) => db.prepare(`PRAGMA table_info(${tabla})`).all().map((c) => c.name)
 
 export const MIGRACIONES = [

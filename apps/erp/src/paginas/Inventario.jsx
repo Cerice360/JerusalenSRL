@@ -1,6 +1,6 @@
 // Inventario: existencias por sucursal, lista de compras, retazos, movimientos y catálogo de materiales.
 import { useState } from 'react'
-import { formatearBs, formatearFecha, formatearNumero, formatearUnidad } from '@ui/formatos.js'
+import { dinero, formatearFecha, formatearNumero, formatearUnidad } from '@ui/formatos.js'
 import { api, consulta } from '../api.js'
 import { Cabecera, Campo, Cargando, ErrorCarga, Estado, Icono, Modal, Pestanas, SelectorSucursal, Tabla, useAccion, useApp, useDatos, usePuede } from '../componentes.jsx'
 
@@ -47,8 +47,8 @@ function Existencias() {
           { titulo: 'Mínimo', num: true, valor: (e) => (puede('inventario', 'escribir') ? <button type="button" className="boton boton-chico" onClick={(ev) => { ev.stopPropagation(); setMinimo({ ...e, nuevo: e.minimo }) }}>{formatearNumero(e.minimo, 0)}</button> : formatearNumero(e.minimo, 0)) },
           { titulo: 'Estado', valor: (e) => <Estado valor={e.estado} /> },
           { titulo: 'Extra', valor: (e) => (e.categoria === 'plancha' ? <small className="suave">{e.planchas_en_corte} en corte · {e.retazos} retazos ({formatearNumero(e.retazos_m2)} m²)</small> : '') },
-          { titulo: 'Valor', num: true, valor: (e) => formatearBs(e.valor, { entero: true }) },
-        ]} pie={<tr><td colSpan={6}>{filas.length} filas</td><td className="num">{formatearBs(filas.reduce((s, e) => s + e.valor, 0), { entero: true })}</td></tr>} />
+          { titulo: 'Valor', num: true, valor: (e) => dinero(e.valor, { entero: true }) },
+        ]} pie={<tr><td colSpan={6}>{filas.length} filas</td><td className="num">{dinero(filas.reduce((s, e) => s + e.valor, 0), { entero: true })}</td></tr>} />
       )}
       {minimo ? (
         <Modal titulo={`Mínimo de ${minimo.nombre}`} alCerrar={() => setMinimo(null)} ancho="420px" pie={
@@ -98,8 +98,8 @@ function Compras() {
           { titulo: 'Se usa por día', num: true, valor: (c) => formatearNumero(c.demandaDiaria, 2) },
           { titulo: 'Alcanza para', num: true, valor: (c) => (c.diasRestantes == null ? '—' : `${c.diasRestantes} días`) },
           { titulo: 'Comprar', num: true, valor: (c) => <strong>{c.sugerido} {formatearUnidad(c.unidad)}</strong> },
-          { titulo: 'Costo estimado', num: true, valor: (c) => formatearBs(c.costoEstimado, { entero: true }) },
-        ]} pie={datos?.length ? <tr><td colSpan={7}>Total estimado</td><td className="num">{formatearBs(datos.reduce((s, c) => s + c.costoEstimado, 0), { entero: true })}</td></tr> : null} />
+          { titulo: 'Costo estimado', num: true, valor: (c) => dinero(c.costoEstimado, { entero: true }) },
+        ]} pie={datos?.length ? <tr><td colSpan={7}>Total estimado</td><td className="num">{dinero(datos.reduce((s, c) => s + c.costoEstimado, 0), { entero: true })}</td></tr> : null} />
       )}
     </>
   )
@@ -231,8 +231,8 @@ function Materiales() {
           { titulo: 'Nombre', valor: (x) => <>{x.nombre}{x.activo ? null : <> <Estado valor="inactivo" /></>}</> },
           { titulo: 'Categoría', valor: (x) => x.categoria },
           { titulo: 'Unidad', valor: (x) => formatearUnidad(x.unidad) },
-          { titulo: 'Costo', num: true, valor: (x) => formatearBs(x.costo) },
-          { titulo: 'Precio', num: true, valor: (x) => formatearBs(x.precio) },
+          { titulo: 'Costo', num: true, valor: (x) => dinero(x.costo) },
+          { titulo: 'Precio', num: true, valor: (x) => dinero(x.precio) },
           { titulo: 'Margen', num: true, valor: (x) => (x.precio > 0 && x.costo > 0 ? `${formatearNumero(((x.precio - x.costo) / x.precio) * 100, 0)} %` : '—') },
         ]} />
       )}

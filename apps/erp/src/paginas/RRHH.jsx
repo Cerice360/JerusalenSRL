@@ -1,6 +1,6 @@
 // Recursos humanos: personal por sucursal (antigüedad automática), sucursales y planilla mensual.
 import { useState } from 'react'
-import { formatearBs, formatearFecha, formatearMes } from '@ui/formatos.js'
+import { dinero, formatearFecha, formatearMes } from '@ui/formatos.js'
 import { api, consulta, descargar } from '../api.js'
 import { Cabecera, Campo, Cargando, Confirmar, ErrorCarga, Estado, Icono, Kpi, Modal, Pestanas, SelectorSucursal, Tabla, useAccion, useApp, useDatos, usePuede } from '../componentes.jsx'
 
@@ -53,8 +53,8 @@ function Personal() {
           { titulo: 'Sucursal', valor: (t) => t.sucursal.split(' — ')[0] },
           { titulo: 'Ingreso', valor: (t) => formatearFecha(t.fecha_ingreso) },
           { titulo: 'Antigüedad', valor: (t) => t.antiguedad.texto },
-          { titulo: 'Sueldo', num: true, valor: (t) => formatearBs(t.sueldo, { entero: true }) },
-        ]} pie={datos?.length ? <tr><td colSpan={5}>{datos.filter((t) => t.activo).length} activos · sueldos base</td><td className="num">{formatearBs(total, { entero: true })}</td></tr> : null} />
+          { titulo: 'Sueldo', num: true, valor: (t) => dinero(t.sueldo, { entero: true }) },
+        ]} pie={datos?.length ? <tr><td colSpan={5}>{datos.filter((t) => t.activo).length} activos · sueldos base</td><td className="num">{dinero(total, { entero: true })}</td></tr> : null} />
       )}
       {editar ? (
         <Modal titulo={editar.id ? `Editar ${editar.nombre}` : 'Nuevo trabajador'} alCerrar={() => setEditar(null)}>
@@ -99,13 +99,13 @@ function Planilla() {
         {puede('rrhh', 'escribir') && !p.cerrada ? <button type="button" className="boton boton-primario" onClick={() => setConfirmar(true)}>Cerrar planilla</button> : null}
       </div>
       <p className={`aviso ${p.cerrada ? 'aviso-ok' : 'aviso-info'}`}>
-        {p.cerrada ? `Planilla de ${formatearMes(periodo)} cerrada: los sueldos ya están en los egresos.` : `Planilla de ${formatearMes(periodo)} calculada al día (no cerrada). Bono de antigüedad sobre 3 salarios mínimos de ${formatearBs(p.config.salario_minimo, { entero: true })}; aporte laboral ${String(p.config.aporte_laboral_pct).replace('.', ',')} %. Valores configurables en Ajustes.`}
+        {p.cerrada ? `Planilla de ${formatearMes(periodo)} cerrada: los sueldos ya están en los egresos.` : `Planilla de ${formatearMes(periodo)} calculada al día (no cerrada). Bono de antigüedad sobre 3 salarios mínimos de ${dinero(p.config.salario_minimo, { entero: true })}; aporte laboral ${String(p.config.aporte_laboral_pct).replace('.', ',')} %. Valores configurables en Ajustes.`}
       </p>
       <div className="rejilla seccion" style={{ '--min': '200px' }}>
         <Kpi etiqueta="Trabajadores" valor={lineas.length} />
-        <Kpi etiqueta="Total ganado" valor={formatearBs(tot('total_ganado'), { entero: true })} detalle={`Bono antigüedad: ${formatearBs(tot('bono_antiguedad'), { entero: true })}`} />
-        <Kpi etiqueta="Aportes" valor={formatearBs(tot('aportes'), { entero: true })} />
-        <Kpi etiqueta="Líquido pagable" valor={formatearBs(tot('liquido'), { entero: true })} />
+        <Kpi etiqueta="Total ganado" valor={dinero(tot('total_ganado'), { entero: true })} detalle={`Bono antigüedad: ${dinero(tot('bono_antiguedad'), { entero: true })}`} />
+        <Kpi etiqueta="Aportes" valor={dinero(tot('aportes'), { entero: true })} />
+        <Kpi etiqueta="Líquido pagable" valor={dinero(tot('liquido'), { entero: true })} />
       </div>
       {!sucursal ? (
         <section className="seccion">
@@ -113,8 +113,8 @@ function Planilla() {
           <Tabla etiqueta="Planilla por sucursal" filas={Object.entries(p.porSucursal).map(([id, t]) => ({ id, ...t }))} columnas={[
             { titulo: 'Sucursal', valor: (t) => p.sucursales[t.id] },
             { titulo: 'Trabajadores', num: true, valor: (t) => t.trabajadores },
-            { titulo: 'Total ganado', num: true, valor: (t) => formatearBs(t.total_ganado, { entero: true }) },
-            { titulo: 'Líquido', num: true, valor: (t) => formatearBs(t.liquido, { entero: true }) },
+            { titulo: 'Total ganado', num: true, valor: (t) => dinero(t.total_ganado, { entero: true }) },
+            { titulo: 'Líquido', num: true, valor: (t) => dinero(t.liquido, { entero: true }) },
           ]} />
         </section>
       ) : null}
@@ -124,15 +124,15 @@ function Planilla() {
           { titulo: 'Nombre', valor: (l) => <><strong>{l.nombre}</strong><br /><small className="suave">{l.cargo}</small></> },
           { titulo: 'Antigüedad', valor: (l) => `${l.antiguedad}${l.bono_antiguedad_pct ? ` (${l.bono_antiguedad_pct} %)` : ''}` },
           { titulo: 'Días', num: true, valor: (l) => l.dias_trabajados },
-          { titulo: 'Haber básico', num: true, valor: (l) => formatearBs(l.haber_basico) },
-          { titulo: 'Bono antig.', num: true, valor: (l) => formatearBs(l.bono_antiguedad) },
-          { titulo: 'Total ganado', num: true, valor: (l) => formatearBs(l.total_ganado) },
-          { titulo: 'Aportes', num: true, valor: (l) => formatearBs(l.aportes) },
-          { titulo: 'Líquido', num: true, valor: (l) => <strong>{formatearBs(l.liquido)}</strong> },
+          { titulo: 'Haber básico', num: true, valor: (l) => dinero(l.haber_basico) },
+          { titulo: 'Bono antig.', num: true, valor: (l) => dinero(l.bono_antiguedad) },
+          { titulo: 'Total ganado', num: true, valor: (l) => dinero(l.total_ganado) },
+          { titulo: 'Aportes', num: true, valor: (l) => dinero(l.aportes) },
+          { titulo: 'Líquido', num: true, valor: (l) => <strong>{dinero(l.liquido)}</strong> },
         ]} />
       </section>
       {confirmar ? <Confirmar titulo="Cerrar planilla" textoBoton="Cerrar y registrar sueldos" alCerrar={() => setConfirmar(false)}
-        texto={`Se guardará la planilla de ${formatearMes(periodo)} tal como está y se registrarán ${formatearBs(p.totales.total_ganado, { entero: true })} en egresos (por sucursal). No se puede deshacer.`}
+        texto={`Se guardará la planilla de ${formatearMes(periodo)} tal como está y se registrarán ${dinero(p.totales.total_ganado, { entero: true })} en egresos (por sucursal). No se puede deshacer.`}
         alConfirmar={async () => { const r = await ejecutar(() => api.post(`/planillas/${periodo}/cerrar`), 'Planilla cerrada.'); if (r) recargar(); return Boolean(r) }} /> : null}
     </>
   )
