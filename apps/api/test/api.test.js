@@ -73,7 +73,7 @@ describe('autenticación y permisos', () => {
     const suma = (l) => Math.round(l.reduce((s, x) => s + x.monto, 0))
     expect(suma(gastos)).toBe(Math.round(oct.gastos.total))
     const montos = gastos.map((g) => g.monto)
-    expect(montos).toEqual(montos.toSorted((a, b) => b - a))
+    expect(montos).toEqual([...montos].sort((a, b) => b - a))
     expect(gastos.find((g) => g.categoria === 'planilla').nombre).toBe('Sueldos')
     for (const g of gastos) {
       expect(suma(g.items)).toBe(Math.round(g.monto))

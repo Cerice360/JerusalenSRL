@@ -251,3 +251,11 @@ describe('sin euros', () => {
     expect(hallados).toEqual([])
   })
 })
+
+describe('fuente del dólar: solo direcciones públicas', () => {
+  it('rechaza direcciones internas y acepta públicas', async () => {
+    const { esHostPublico } = await import('../src/tipoCambio.js')
+    for (const u of ['http://127.0.0.1:8000/x', 'http://localhost/x', 'http://10.0.0.5/', 'http://192.168.1.1/', 'http://172.20.0.2/', 'http://169.254.169.254/', 'http://[::1]/', 'http://coolify/']) expect(esHostPublico(u)).toBe(false)
+    for (const u of ['https://api.dolarbluebolivia.click/v1/officialRate', 'https://www.bcb.gob.bo/']) expect(esHostPublico(u)).toBe(true)
+  })
+})

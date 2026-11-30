@@ -221,6 +221,20 @@ export function programarTC(db) {
   return () => clearInterval(t)
 }
 
+/** true si la URL apunta a un servidor público (no a la red interna del servidor). */
+export function esHostPublico(url) {
+  let h
+  try { h = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, '') } catch { return false }
+  if (!h.includes('.') || h === 'localhost' || /\.(local|internal|localhost)$/.test(h)) return false
+  if (h.includes(':')) return false
+  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+  if (m) {
+    const [a, b] = [+m[1], +m[2]]
+    if (a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return false
+  }
+  return true
+}
+
 /** Guarda los ajustes de tipo de cambio validados. */
 export function guardarAjustesTC(db, datos) {
   const actual = ajustesTC(db)
@@ -230,6 +244,8 @@ export function guardarAjustesTC(db, datos) {
     if (datos?.[k] === undefined) continue
     const v = String(datos[k] ?? '').trim()
     if (v && !/^https?:\/\/[^\s]+$/i.test(v)) throw new Error('La dirección de la fuente debe empezar con http:// o https://')
+    if (v !== (actual[k] ?? '') && process.env.DEMO_SIN_LOGIN === '1') throw new Error('En la demo no se puede cambiar la fuente del dólar')
+    if (v && !esHostPublico(v)) throw new Error('La fuente debe ser una dirección pública de internet')
     limpio[k] = v.slice(0, 500)
   }
   for (const k of ['paraleloCampo', 'bcbCampo']) if (datos?.[k] !== undefined) limpio[k] = String(datos[k] ?? '').trim().slice(0, 100)
