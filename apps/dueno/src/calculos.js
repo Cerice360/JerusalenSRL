@@ -56,3 +56,15 @@ export function textosVoz(d) {
 }
 
 export const formatoGrande = (n) => formatearBs(n, { entero: true })
+
+/** Texto para escuchar «Lo mejor y lo peor». */
+export function textoMejorPeor(d) {
+  const mp = d.mejorPeor
+  if (!mp) return ''
+  const partes = []
+  if (mp.producto) partes.push(`El producto que más vendió es ${mp.producto.mejor.nombre} y el que menos, ${mp.producto.peor.nombre}.`)
+  if (mp.sucursal) partes.push(`La sucursal que más vendió es ${mp.sucursal.mejor.nombre.split(' — ')[0]} y la que menos, ${mp.sucursal.peor.nombre.split(' — ')[0]}.`)
+  if (mp.vendedor) partes.push(`El que más vendió es ${mp.vendedor.mejor.nombre} y el que menos, ${mp.vendedor.peor.nombre}.`)
+  if (mp.mes) partes.push(`El mes con más ganancia fue ${formatearMes(mp.mes.mejor.nombre)} y el de menos, ${formatearMes(mp.mes.peor.nombre)}.`)
+  return partes.join(' ')
+}

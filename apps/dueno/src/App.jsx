@@ -5,7 +5,8 @@ import { formatearBs, formatearMes, formatearNumero, formatearUnidad, sumarMes }
 import MarmolFondo from '@ui/MarmolFondo.jsx'
 import { api } from './api.js'
 import { resumenDemo } from './datosDemo.js'
-import { deCadaDiez, formatoGrande, nivelMerma, saludo, textoCompra, textoVariacion, textosVoz } from './calculos.js'
+import { Desglose, MejorPeor } from './Desglose.jsx'
+import { deCadaDiez, formatoGrande, nivelMerma, saludo, textoCompra, textoMejorPeor, textoVariacion, textosVoz } from './calculos.js'
 
 const hayVoz = typeof window !== 'undefined' && 'speechSynthesis' in window
 
@@ -316,6 +317,18 @@ export default function App() {
                 </p>
               ) : null}
             </Tarjeta>
+
+            {datos.mejorPeor ? (
+              <Tarjeta titulo="Lo mejor y lo peor" texto={textoMejorPeor(datos)} hablando={hablando === 'mejorpeor'} alEscuchar={() => escuchar('mejorpeor', textoMejorPeor(datos))} clase="t-ancha">
+                <MejorPeor datos={datos} />
+              </Tarjeta>
+            ) : null}
+
+            {datos.desglose ? (
+              <section className="tarjeta-d t-ancha" aria-label="Desglose de gastos y ventas">
+                <Desglose datos={datos} />
+              </section>
+            ) : null}
 
             <Tarjeta titulo="Producción de cada producto" texto={voz.produccion} hablando={hablando === 'produccion'} alEscuchar={() => escuchar('produccion', voz.produccion)} clase="t-ancha">
               <p className="detalle">Metros cuadrados vendidos este mes</p>

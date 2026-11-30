@@ -66,6 +66,30 @@ describe('autenticación y permisos', () => {
     expect(res.estado).toBe(200)
     expect(res.datos).toHaveProperty('ingresos.total')
     expect(res.datos.vendedores.length).toBe(4)
+    // Desglose: gastos por categoría e ítem y ganancias por producto/servicio/sucursal/vendedor/cliente, de mayor a menor
+    const oct = (await c.get('/api/dueno/resumen?mes=2026-10')).datos
+    const { gastos, ingresos } = oct.desglose
+    const suma = (l) => Math.round(l.reduce((s, x) => s + x.monto, 0))
+    expect(suma(gastos)).toBe(Math.round(oct.gastos.total))
+    const montos = gastos.map((g) => g.monto)
+    expect(montos).toEqual(montos.toSorted((a, b) => b - a))
+    expect(gastos.find((g) => g.categoria === 'planilla').nombre).toBe('Sueldos')
+    for (const g of gastos) {
+      expect(suma(g.items)).toBe(Math.round(g.monto))
+      expect(g.movimientos.length).toBeGreaterThan(0)
+    }
+    expect(Math.round(gastos.reduce((s, g) => s + g.pct, 0))).toBe(100)
+    expect(suma(ingresos.sucursales)).toBe(Math.round(oct.ingresos.total))
+    expect(suma(ingresos.vendedores)).toBe(Math.round(oct.ingresos.total))
+    expect(ingresos.productos.length).toBeGreaterThan(2)
+    expect(ingresos.servicios.length).toBeGreaterThan(0)
+    expect(ingresos.clientes[0].movimientos[0]).toHaveProperty('fecha')
+    expect(oct.mejorPeor.producto.mejor.monto).toBeGreaterThan(oct.mejorPeor.producto.peor.monto)
+    expect(oct.mejorPeor.sucursal.mejor.nombre).not.toBe(oct.mejorPeor.sucursal.peor.nombre)
+    expect(oct.mejorPeor.mes.mejor.nombre).toMatch(/^2026-/)
+    expect(oct.meses.length).toBeGreaterThan(1)
+    // Con una sucursal elegida no se compara entre sucursales
+    expect((await c.get('/api/dueno/resumen?mes=2026-10&sucursal=1')).datos.mejorPeor.sucursal).toBeNull()
     expect((await c.get('/api/ventas')).estado).toBe(403)
     expect((await c.get('/api/sucursales')).estado).toBe(403)
   })

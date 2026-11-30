@@ -183,6 +183,14 @@ Ejemplo real (recortado), de la Casa Matriz en noviembre de 2026:
 
 ```
 
+Campos extra (desde el 30-11), opcionales para el panel:
+
+- `desglose.gastos[]`: por categoría `{ categoria, nombre, monto, pct, n, movimientos[], items[] }`; `items` agrupa por concepto con su `pct` dentro de la categoría.
+- `desglose.ingresos.{productos,servicios,sucursales,vendedores,clientes}[]`: `{ nombre, monto, pct, n, margen, movimientos[] }` (clientes: los 15 primeros; sucursales vacío si se filtró una).
+- `movimientos[]`: `{ fecha, detalle, quien, sucursal?, monto }`, los 25 más grandes, de mayor a menor.
+- `meses[]`: últimos 6 meses `{ mes, ingresos, gastos, ganancia }`.
+- `mejorPeor.{producto,sucursal,vendedor,mes}`: `{ mejor: { nombre, monto }, peor: { nombre, monto } }` o `null` (el mes compara solo meses cerrados).
+
 ## Archivos
 
 - `src/App.jsx`: pantalla del PIN y panel.

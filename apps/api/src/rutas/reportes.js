@@ -156,6 +156,98 @@ export function resumenDueno(db, { mes, sucursal }) {
     mermas: { m2: mermaTot?.mermaM2 ?? 0, porcentaje: mermaTot?.mermaPct ?? 0, cortadoM2: mermaTot?.cortadoM2 ?? 0, planchasCortadas },
     compras: compras.map((c) => ({ material: c.nombre, sucursal: c.sucursal, comprar: c.sugerido, unidad: c.unidad, urgencia: c.urgencia, costoEstimado: c.costoEstimado })),
     vendedores: vendedores.map((v) => ({ nombre: v.nombre, proformas: v.proformas, ventas: v.convertidas, conversionPct: v.tasaPct, vendido: v.montoVendido })),
+    ...desgloseDueno(db, { mes: m, desde, hasta, suc, gastoTotal: gastos, ingresoTotal: ingresos }),
     actualizado: new Date().toISOString(),
+  }
+}
+
+const MAX_MOV = 25
+
+/** Agrupa filas por una clave: monto, % del total, cantidad y los movimientos (los más grandes primero). */
+function agrupar(filas, clave, total, movimiento) {
+  const grupos = new Map()
+  for (const f of filas) {
+    const k = clave(f)
+    if (!k) continue
+    const g = grupos.get(k) ?? { nombre: k, monto: 0, n: 0, movimientos: [] }
+    g.monto += f.monto
+    g.n += 1
+    g.movimientos.push(movimiento(f))
+    grupos.set(k, g)
+  }
+  return [...grupos.values()]
+    .map((g) => ({
+      nombre: g.nombre, monto: r2(g.monto), pct: total > 0 ? r2((g.monto / total) * 100) : 0, n: g.n,
+      movimientos: g.movimientos.sort((a, b) => b.monto - a.monto).slice(0, MAX_MOV).map((x) => ({ ...x, monto: r2(x.monto) })),
+    }))
+    .sort((a, b) => b.monto - a.monto)
+}
+
+const mejorYPeor = (lista, campo = 'monto') => {
+  const l = lista.filter((x) => x[campo] != null)
+  if (l.length < 2) return null
+  const orden = [...l].sort((a, b) => b[campo] - a[campo])
+  return { mejor: orden[0], peor: orden[orden.length - 1] }
+}
+
+/** Desglose del panel del dueño: de dónde sale cada gasto y cada ganancia, y lo mejor y lo peor. */
+export function desgloseDueno(db, { mes, desde, hasta, suc, gastoTotal, ingresoTotal }) {
+  const fs = suc ? 'AND v.sucursal_id = ?' : ''
+  const args = [desde, hasta, ...(suc ? [suc] : [])]
+
+  // ── Gastos: por categoría y, dentro, por ítem (descripción) ──
+  const egresos = db.prepare(`SELECT e.fecha, e.categoria, e.descripcion, e.proveedor, e.monto, s.nombre AS sucursal
+    FROM egresos e JOIN sucursales s ON s.id = e.sucursal_id WHERE e.fecha >= ? AND e.fecha <= ? ${suc ? 'AND e.sucursal_id = ?' : ''}`)
+    .all(desde, finDeMes(mes), ...(suc ? [suc] : []))
+  const sinMes = (t) => t.replace(/\s*\d{4}-\d{2}(\s*\(aprox\.\))?/g, '').trim()
+  const movEgreso = (e) => ({ fecha: e.fecha, detalle: e.descripcion, quien: e.proveedor, sucursal: e.sucursal, monto: e.monto })
+  const gastos = agrupar(egresos, (e) => e.categoria, gastoTotal, movEgreso).map((g) => {
+    const filas = egresos.filter((e) => e.categoria === g.nombre)
+    return { ...g, categoria: g.nombre, nombre: ETIQUETAS_EGRESO[g.nombre] ?? g.nombre, items: agrupar(filas, (e) => sinMes(e.descripcion) || 'Sin detalle', g.monto, movEgreso).map(({ movimientos, ...i }) => ({ ...i, movimientos })) }
+  })
+
+  // ── Ganancias: por producto, servicio, sucursal, vendedor y cliente ──
+  const lineas = db.prepare(`SELECT v.fecha, v.codigo, c.nombre AS cliente, i.tipo, COALESCE(m.nombre, i.descripcion) AS nombre,
+      i.total * (1 - v.descuento_pct / 100.0) AS monto, i.costo_unit * i.cantidad AS costo
+    FROM venta_items i JOIN ventas v ON v.id = i.venta_id JOIN clientes c ON c.id = v.cliente_id LEFT JOIN materiales m ON m.id = i.material_id
+    WHERE v.estado = 'vigente' AND v.fecha >= ? AND v.fecha <= ? ${fs}`).all(...args)
+  const ventas = db.prepare(`SELECT v.fecha, v.codigo, v.total AS monto, v.costo, c.nombre AS cliente, u.nombre AS vendedor, s.nombre AS sucursal
+    FROM ventas v JOIN clientes c ON c.id = v.cliente_id JOIN usuarios u ON u.id = v.vendedor_id JOIN sucursales s ON s.id = v.sucursal_id
+    WHERE v.estado = 'vigente' AND v.fecha >= ? AND v.fecha <= ? ${fs}`).all(...args)
+  const totalLineas = lineas.reduce((s, l) => s + l.monto, 0)
+  const movLinea = (l) => ({ fecha: l.fecha, detalle: l.codigo, quien: l.cliente, monto: l.monto })
+  const movVenta = (v) => ({ fecha: v.fecha, detalle: v.codigo, quien: v.cliente, monto: v.monto })
+  const conMargen = (lista, filas, clave) => lista.map((g) => {
+    const f = filas.filter((x) => clave(x) === g.nombre)
+    return { ...g, margen: r2(f.reduce((s, x) => s + x.monto - x.costo, 0)) }
+  })
+  const productos = conMargen(agrupar(lineas.filter((l) => l.tipo !== 'servicio'), (l) => l.nombre, totalLineas, movLinea), lineas, (l) => l.nombre)
+  const servicios = conMargen(agrupar(lineas.filter((l) => l.tipo === 'servicio'), (l) => l.nombre, totalLineas, movLinea), lineas, (l) => l.nombre)
+  const sucursales = conMargen(agrupar(ventas, (v) => v.sucursal, ingresoTotal, movVenta), ventas, (v) => v.sucursal)
+  const vendedores = conMargen(agrupar(ventas, (v) => v.vendedor, ingresoTotal, movVenta), ventas, (v) => v.vendedor)
+  const clientes = conMargen(agrupar(ventas, (v) => v.cliente, ingresoTotal, movVenta), ventas, (v) => v.cliente).slice(0, 15)
+
+  // ── Últimos 6 meses: ingresos, gastos y ganancia (para ver el mejor y el peor mes) ──
+  const meses = []
+  for (let i = 5; i >= 0; i--) {
+    const mm = sumarMeses(mes, -i)
+    const d = `${mm}-01`
+    const h = finDeMes(mm)
+    const ing = db.prepare(`SELECT COALESCE(SUM(v.total), 0) t FROM ventas v WHERE v.estado = 'vigente' AND v.fecha >= ? AND v.fecha <= ? ${fs}`).get(d, h, ...(suc ? [suc] : [])).t
+    const gas = db.prepare(`SELECT COALESCE(SUM(monto), 0) t FROM egresos WHERE fecha >= ? AND fecha <= ? ${suc ? 'AND sucursal_id = ?' : ''}`).get(d, h, ...(suc ? [suc] : [])).t
+    if (ing > 0 || gas > 0) meses.push({ mes: mm, ingresos: r2(ing), gastos: r2(gas), ganancia: r2(ing - gas) })
+  }
+  const corto = (x) => (x ? { nombre: x.nombre ?? x.mes, monto: x.monto ?? x.ganancia } : null)
+  const par = (mp) => (mp ? { mejor: corto(mp.mejor), peor: corto(mp.peor) } : null)
+
+  return {
+    desglose: { gastos, ingresos: { productos, servicios, sucursales: suc ? [] : sucursales, vendedores, clientes } },
+    meses,
+    mejorPeor: {
+      producto: par(mejorYPeor(productos)),
+      sucursal: suc ? null : par(mejorYPeor(sucursales)),
+      vendedor: par(mejorYPeor(vendedores)),
+      mes: par(mejorYPeor(meses.filter((x) => x.mes < hoy().slice(0, 7)), 'ganancia')), // solo meses cerrados
+    },
   }
 }
