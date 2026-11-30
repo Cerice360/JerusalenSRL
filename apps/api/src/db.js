@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { RAIZ_API, config } from './config.js'
+import { migrar } from './migraciones.js'
 
 export function abrirBD(ruta) {
   const destino = ruta ?? (config.rutaBD || path.join(config.dirDatos, 'jerusalen-erp.sqlite'))
@@ -12,6 +13,7 @@ export function abrirBD(ruta) {
   db.pragma('foreign_keys = ON')
   db.pragma('busy_timeout = 5000')
   db.exec(fs.readFileSync(path.join(RAIZ_API, 'src', 'esquema.sql'), 'utf8'))
+  migrar(db)
   return db
 }
 
