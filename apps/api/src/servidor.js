@@ -5,6 +5,7 @@ import { crearApp } from './app.js'
 import { sembrar } from './semilla.js'
 import { hashClave } from './auth.js'
 import { AJUSTES_POR_DEFECTO } from './rutas/base.js'
+import { programarTC } from './tipoCambio.js'
 
 const db = abrirBD()
 if (db.prepare('SELECT COUNT(*) n FROM usuarios').get().n === 0) {
@@ -28,6 +29,8 @@ if (db.prepare('SELECT COUNT(*) n FROM usuarios').get().n === 0) {
   }
 }
 const app = crearApp(db)
+// Tipo de cambio: consulta las fuentes configuradas al arrancar y luego cada hora (con caché)
+programarTC(db)
 app.listen(config.puerto, () => {
   console.log(`ERP Jerusalén escuchando en http://localhost:${config.puerto} (hoy = ${hoy()})`)
   console.log('  ERP: /   ·   Panel del dueño: /dueno/   ·   API: /api/salud')

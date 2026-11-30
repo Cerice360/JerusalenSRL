@@ -10,6 +10,7 @@ import { rutasComercial } from './rutas/comercial.js'
 import { rutasInventario } from './rutas/inventario.js'
 import { rutasGestion } from './rutas/gestion.js'
 import { rutasReportes } from './rutas/reportes.js'
+import { rutasFinanzas } from './rutas/finanzas.js'
 import { ErrorHttp } from './util.js'
 
 export function crearApp(db, { estaticos = config.servirEstaticos } = {}) {
@@ -44,6 +45,7 @@ export function crearApp(db, { estaticos = config.servirEstaticos } = {}) {
   app.use('/api', rutasInventario(db))
   app.use('/api', rutasGestion(db))
   app.use('/api', rutasReportes(db))
+  app.use('/api', rutasFinanzas(db))
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta de la API no encontrada.' }))
 
   // Archivos compilados: adminj.* → panel del dueño; el resto → ERP. También /dueno/ en cualquier dominio.

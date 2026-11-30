@@ -24,6 +24,9 @@ export const PERMISOS = {
   usuarios:     { administrador: 'e' },
   ajustes:      { administrador: 'e', vendedor: 'l', cortador: 'l', contador: 'l', rrhh: 'l' },
   dueno:        { dueno: 'l', administrador: 'l' },
+  // Ingresos y gastos de todos los negocios del dueño (Nain los carga, Don Emiliano los ve)
+  finanzas:     { administrador: 'e', dueno: 'l', contador: 'l' },
+  tipoCambio:   { administrador: 'e', contador: 'e' },
 }
 
 export function puede(rol, modulo, accion = 'leer') {
