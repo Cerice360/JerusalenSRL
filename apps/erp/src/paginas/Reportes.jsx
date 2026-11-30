@@ -17,7 +17,7 @@ export default function Reportes() {
         <Campo etiqueta="Hasta" type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} ayuda="Vacío = hoy" />
         <SelectorSucursal valor={f.sucursal} alCambiar={(v) => setF({ ...f, sucursal: v ?? '' })} />
         <Campo etiqueta="Medir productos por" como="select" value={f.por} onChange={(e) => setF({ ...f, por: e.target.value })}>
-          <option value="total">Dinero vendido (Bs)</option><option value="cantidad">m² vendidos</option>
+          <option value="total">Dinero vendido</option><option value="cantidad">m² vendidos</option>
         </Campo>
         <button type="button" className="boton" style={{ alignSelf: 'center' }} onClick={() => window.print()}>Imprimir</button>
       </div>

@@ -151,28 +151,47 @@ Los retazos útiles pasan solos al inventario con sus medidas. Cada plancha guar
 
 **Cómo entrar**
 1. Abra **adminj.cerice360.com**.
-2. Escriba su **PIN**. Son de 4 a 6 números.
+2. Ponga su **número secreto** (PIN). Son de 4 a 6 números.
 3. Listo.
 
-**Qué ve**
-- **Lo que gané este mes.**
-- **Lo que gasté.**
-- **Lo que me queda.**
-- **Producción** de cada producto.
-- **Mermas.** Es la piedra que se perdió.
-- **Qué tengo que comprar.**
-- **Cómo van mis vendedores.**
+**Qué ve (todo en dólares)**
+- Arriba: **lo que le queda este mes**. Es lo que entró menos lo que salió, sumando todos sus negocios.
+- Si **sube o baja** frente al mes pasado.
+- **Cuánto ganó** y **cuánto gastó**, repartido por negocio (mármol, ganadería…), en dos ruedas de colores.
+- **Cada negocio** con lo que ganó, lo que gastó y lo que le deja.
+- **Lo que va bien** y **lo que hay que mirar**, en frases cortas.
+- Abajo, el **dólar paralelo** y el **dólar oficial** del día.
+
+**Ver de dónde sale cada monto**
+- Toque un negocio, o un color de la rueda.
+- Aparece la lista: cada cosa con cuánto es, qué parte del total es y si fue **una vez** o **se repite**.
+- Lo que se paga cada 3 meses o cada año se muestra como **lo que equivale por mes**.
+
+**Avisos**
+- Cuando Nain anota un ingreso o un gasto, le aparece arriba un aviso verde. Los números se actualizan solos.
 
 **Cambiar de mes**
 - Toque las **flechas**.
 
-**Cambiar de sucursal**
-- Toque el nombre de la **sucursal**.
-
 **Escuchar**
-- Toque **Leer en voz alta**.
-- El sistema le lee todo.
+- Toque **Escuchar**. El sistema le lee el resumen.
 
 **Tranquilo**
-- Aquí no se puede borrar nada.
-- Solo se mira.
+- Aquí no se puede borrar nada. Solo se mira.
+
+---
+
+## Para Nain: registrar un ingreso o un gasto del dueño
+
+1. Toque **Registrar ingreso / gasto** (arriba a la izquierda; en el celular, el botón verde de abajo).
+2. Elija **Ingreso** o **Gasto**, el **negocio**, escriba el **concepto** y el **monto** (en USD o en Bs).
+3. Diga **cada cuánto**: una vez, cada semana, cada mes, cada 3 meses o cada año.
+4. **Guardar.** Don Emiliano lo ve al instante.
+
+Para corregir o anular: **Finanzas del dueño** → *Corregir* o *Anular* (hay que escribir el motivo; no se borra, queda en el historial).
+
+## El dólar
+
+- El sistema muestra el **dólar paralelo** y el **oficial del BCB**.
+- En **Usuarios y ajustes → Dólar** se elige cuál se usa para costos y cuál para precios, y se puede **cargar el valor a mano**.
+- Cada proforma, venta y gasto guarda el dólar de su día: si el dólar cambia, lo anterior no cambia.

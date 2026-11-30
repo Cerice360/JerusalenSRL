@@ -1,5 +1,18 @@
 # Cambios y mejoras
 
+## Rediseño CERICE 360 (rama `rediseno-cerice360`, 30-11-2026)
+
+- **Diseño propio.** Se quitó todo lo que venía de la demo ajena de referencia (paleta mármol/oro, Cinzel, Cormorant, IBM Plex Mono, menú oscuro con acento dorado, KPI con borde de color, «JERUSALÉN» espaciado, nombres de ejemplo). Ahora usa la marca de la casa CERICE 360: verde y crema, Inter servida desde el propio servidor, signo propio de Jerusalén SRL y el pie «Hecho por CERICE 360 · Crece completo.». Detalle en `ANTI_PLAGIO.md` (en la entrega).
+- **USD y Bs.** Dólar paralelo y oficial del BCB por separado, con fuente configurable, caché de una hora, último valor si falla y carga manual. Cada documento guarda su tipo de cambio (migración sin pérdida de datos). Interruptor USD/Bs en el ERP y PDF con el equivalente en dólares.
+- **Panel de finanzas de Don Emiliano** con todos sus negocios (Mármol y Ganadería, y los que se agreguen): lo que le queda, donas de ganancia y gasto por negocio, desglose con % y frecuencia, equivalente mensual, qué va bien y qué mirar.
+- **Botón de Nain «Registrar ingreso / gasto»** y módulo *Finanzas del dueño*: corregir y anular con motivo, bitácora, avisos en vivo (SSE) en el panel del dueño.
+- **Demo**: botones «Entrar como…» por persona (incluido el dueño) y reinicio de la demo desde Ajustes.
+- El índice de archivos pasó a `docs/MAPA_DEL_CODIGO.md` y se quitó el documento que describía cómo se tomó la estética de la referencia.
+
+---
+
+## Versión anterior (B)
+
 ## 1. Qué se construyó
 
 | Pedido original | Entregado |
@@ -43,7 +56,7 @@
 - **Bitácora** de acciones importantes: ingresos, cambios de usuario, pagos, cierres de planilla y anulaciones.
 
 ### Interfaz y accesibilidad
-- **Estética** mármol/oro hecha con código propio: Cinzel, Cormorant Garamond, Inter e IBM Plex Mono, fondo de mármol SVG estático y modo noche en las tres partes.
+- (Reemplazado en el rediseño CERICE 360.) Estética inicial inspirada en la demo de referencia.
 - **Gráficos SVG propios**, sin librería: tooltip, botón «Ver tabla» con la tabla equivalente para lectores de pantalla, y colores de series **validados** (contraste, daltonismo y separación) en los dos modos.
 - **Pensado para tablet y celular:** áreas táctiles de 44 px o más, menú lateral que se pliega y tablas con desplazamiento.
 - **Accesibilidad:** foco visible, enlace para saltar al contenido, modales con foco atrapado y Escape, avisos con `aria-live` e insignias de estado que siempre llevan texto (nunca solo color).
@@ -76,10 +89,9 @@ El fondo de mármol se conservó como idea, rehecho más liviano en `packages/ui
 entrega-jerusalen-completa.zip
 └── jerusalen-erp/          el monorepo completo (sin node_modules, sin dist y sin bases de datos)
     ├── README.md           cómo correrlo
-    ├── INDICE_PARA_IA.md   mapa de archivos para otras IAs
+    ├── docs/MAPA_DEL_CODIGO.md  mapa de archivos
     ├── CAMBIOS.md          este archivo
     ├── ESTADO.md           qué está listo y qué falta
-    ├── PROMPT_MEJORADO.md  el prompt aplicado
     ├── docs/API.md · docs/DESPLIEGUE.md
     ├── apps/api · apps/erp · apps/dueno
     └── packages/reportes · packages/ui · packages/matriz-corte

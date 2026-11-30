@@ -4,7 +4,7 @@ Base: `/api`. JSON en las dos direcciones. La sesión viaja en una cookie httpOn
 
 - **Errores:** `{ "error": "mensaje en español", "errores"?: ["..."] }`, con los códigos 400 (JSON inválido), 401 (sin sesión), 403 (sin permiso), 404, 409 (conflicto o duplicado), 415 (la escritura no viene como JSON), 422 (validación) y 429 (demasiados intentos).
 - **Escrituras** (POST, PUT, DELETE): deben enviarse con `Content-Type: application/json`, como protección CSRF.
-- **Montos:** en Bs. Las áreas van en m² y las medidas de las planchas en cm.
+- **Montos:** los documentos del ERP (proformas, ventas, pagos, egresos, proyectos) se guardan en Bs y cada uno guarda el tipo de cambio de su día en `tc` (Bs por 1 USD) y `tc_tipo` (`paralelo` u `oficial`), así su valor en dólares no cambia nunca. Los movimientos de finanzas guardan el monto en su moneda, su `tc` y `monto_usd`. Las áreas van en m² y las medidas de las planchas en cm.
 - **Fechas:** `AAAA-MM-DD` y meses `AAAA-MM`. «Hoy» es la fecha de Bolivia (UTC−4), o `FECHA_HOY` si está definida.
 
 ## Permisos por rol
@@ -23,8 +23,10 @@ Base: `/api`. JSON en las dos direcciones. La sesión viaja en una cookie httpOn
 | reportes | e | | | l | | |
 | usuarios | e | | | | | |
 | dueno (panel adminj) | l | | | | | l |
+| finanzas (negocios del dueño) | e | | | l | | l |
+| tipoCambio (cargar y configurar) | e | | | e | | |
 
-Una sesión abierta con PIN solo da acceso a `/api/dueno/*`.
+Una sesión abierta con PIN solo puede **leer** `/api/dueno/*` y `/api/finanzas/*`.
 
 ## Autenticación
 
@@ -146,3 +148,34 @@ Cuerpo de una proforma:
 | GET | `/reportes?desde=&hasta=&sucursal=&por=total\|cantidad` | `{ productos: { masVendidos, menosVendidos }, exito: { masExitoso, menosExitoso }, porMes, estacionalidad, porDiaSemana, tendencias, compras, vendedores, mermas: { porMaterial, porCortador }, produccion }` |
 | GET | `/panel?sucursal=` | Inicio del ERP: `{ kpis, porMes, ultimas, porVencer, compras }` |
 | GET | `/dueno/resumen?mes=AAAA-MM&sucursal=ID` | El panel del dueño. El contrato completo está en `apps/dueno/README.md`. |
+
+## Tipo de cambio
+
+| Método | Ruta | Detalle |
+|---|---|---|
+| GET | `/tipo-cambio` | `{ hoy, usoCostos, usoPrecios, tipos: { paralelo, oficial }, ajustes }`. Cada tipo: `{ valor, fecha, fuente, manual, automatico, aviso }`. `aviso` explica si la fuente falló (se usa el último valor) o si el valor es viejo. |
+| GET | `/tipo-cambio/historial?tipo=paralelo\|oficial` | Últimos 60 valores. |
+| POST | `/tipo-cambio` | `{ tipo, valor, fecha? }` carga manual. |
+| POST | `/tipo-cambio/actualizar` | Consulta las fuentes ahora (sin caché). |
+| PUT | `/tipo-cambio/ajustes` | `{ costos, precios, paraleloUrl, paraleloCampo, bcbUrl, bcbCampo }`. |
+
+## Finanzas del dueño
+
+| Método | Ruta | Detalle |
+|---|---|---|
+| GET | `/negocios` · POST `{ nombre }` · PUT `/negocios/:id` `{ nombre?, activo? }` | Negocios. El de `origen: 'erp'` (Mármol) se alimenta solo de ventas y egresos. |
+| GET | `/finanzas/movimientos?mes=&negocio=&anulados=1` | Lista con `recurrente` y `equivalente_mensual_usd`. |
+| POST | `/finanzas/movimientos` | `{ negocio_id, tipo: ingreso\|gasto, concepto, monto, moneda: USD\|Bs, frecuencia: unico\|semanal\|mensual\|trimestral\|anual, fecha, fecha_fin?, nota? }`. Emite un aviso en vivo. |
+| PUT | `/finanzas/movimientos/:id` | Corrección (queda en la bitácora con el antes y el después). |
+| POST | `/finanzas/movimientos/:id/anular` | `{ motivo }` obligatorio. No se borra nunca. |
+| GET | `/finanzas/movimientos/:id/historial` | Quién y cuándo (bitácora). |
+| GET | `/finanzas/resumen?mes=AAAA-MM` | Panel del dueño: `totales` (ingresos, gastos, neta, mes anterior y `variacionNetaPct`), `negocios[]` con `ingresos.items[]` y `gastos.items[]` (`concepto, monto, pct, frecuencia, origen, equivalenteMensual…`, de mayor a menor), `reparto.gana/gasta` (para las donas), `mejorPeor.bien/mal` (frases), `ultimos[]` y `tipoCambio`. Si el mes está en curso compara con los mismos días del mes anterior. |
+| GET | `/finanzas/eventos` | Server-Sent Events. Evento `movimiento`: `{ accion: creado\|editado\|anulado, texto: «Nain registró un gasto de 2.000 USD (mensual) en Ganadería», movimiento }`. Latido cada 25 s. |
+
+## Demo (solo con `DEMO_SIN_LOGIN=1`)
+
+| Método | Ruta | Detalle |
+|---|---|---|
+| GET | `/demo/roles` | Botones «Entrar como…». |
+| POST | `/demo/entrar` | `{ rol }`. |
+| POST | `/demo/reiniciar` | Solo administración: borra todo y vuelve a cargar la demo. |

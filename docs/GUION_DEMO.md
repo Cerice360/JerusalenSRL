@@ -4,7 +4,8 @@
 
 **Antes de empezar:**
 - Abrir **erpj.cerice360.com** y **adminj.cerice360.com** en dos pestañas.
-- Probar que funcionen los botones **«Entrar sin clave (demo)»**.
+- Probar que funcionen los botones **«Entrar como…»** (demo sin clave).
+- Abrir el panel de Don Emiliano en un celular y el ERP de Nain en la PC, para mostrar el aviso en vivo.
 - Usar una tablet si hay, porque la matriz de corte se usa con el dedo.
 - Las cifras que aparezcan son **datos demo**, no reales.
 
@@ -17,7 +18,7 @@
 | 5 | 5:00–6:00 (1:00) | Abrir **Inventario**. Mostrar el retazo recién creado, el stock bajo y la **lista de qué comprar**. | «El sistema le avisa qué le falta y cuánto comprar, según lo que se vende.» | Se compra lo justo, sin plata parada. |
 | 6 | 6:00–7:00 (1:00) | Abrir **RRHH**. Mostrar la planilla general y la de una sucursal, y la antigüedad calculada. | «La planilla del mes sale sola, en total y por sucursal.» | Menos errores en sueldos. |
 | 7 | 7:00–8:15 (1:15) | Abrir **Reportes**. Mostrar los productos más y menos vendidos, las ventas por mes, la «moda» que crece y las proformas por vendedor con su conversión. | «Aquí ve qué se vende más, qué está de moda y qué vendedor cierra más ventas.» | Decisiones con datos. |
-| 8 | 8:15–9:30 (1:15) | Cambiar a **adminj**. Entrar sin clave como dueño. Mostrar las tarjetas grandes, cambiar el mes con las flechas y tocar **Leer en voz alta**. | «Don Emiliano, este es su panel. Letra grande, sin menús. Y si quiere, se lo lee en voz alta.» | El dueño ve su negocio sin ayuda. |
+| 8 | 8:15–9:30 (1:15) | En el celular, **Entrar como Don Emiliano**: lo que le queda, las dos ruedas (mármol y ganadería), tocar Ganadería para ver el desglose. En la PC, Nain toca **Registrar ingreso / gasto** y anota un gasto de 2.000 USD en Ganadería: el aviso aparece al instante en el celular. | «Don Emiliano, aquí ve todos sus negocios en dólares. Lo que Nain anota, usted lo ve en el momento.» | El dueño ve toda su plata sin pedir papeles. |
 | 9 | 9:30–10:00 (30 s) | Volver a la pantalla de inicio y hacer las preguntas. | «Queremos saber su opinión para dejarlo a su medida.» | Se ajusta el sistema a lo que realmente necesitan. |
 
 Tiempo total: 45 s + 1:30 + 1:15 + 1:30 + 1:00 + 1:00 + 1:15 + 1:15 + 30 s = **10:00**.

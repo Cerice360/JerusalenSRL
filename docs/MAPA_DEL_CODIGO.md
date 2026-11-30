@@ -1,6 +1,6 @@
-# Índice para IAs (y personas) que continúen este proyecto
+# Mapa del código
 
-Lee esto antes de tocar el código. Está pensado para encontrar rápido dónde está cada cosa.
+Para encontrar rápido dónde está cada cosa antes de tocar el código.
 
 ## Reglas del proyecto (de `PEDIDO.md`)
 
@@ -21,8 +21,8 @@ jerusalen-erp/
 ├── vitest.config.js        pruebas de todo el monorepo (alias @ui, @reportes, @matriz)
 ├── .env.example            variables (PORT, DATA_DIR, FECHA_HOY, COOKIE_SEGURA, CLAVE_DEMO, PIN_DEMO…)
 ├── Dockerfile · docker-compose.yml · despliegue/nginx-jerusalen.conf
-├── README.md · CAMBIOS.md · ESTADO.md · PROMPT_MEJORADO.md · INDICE_PARA_IA.md (este archivo)
-├── docs/API.md · docs/DESPLIEGUE.md
+├── README.md · CAMBIOS.md · ESTADO.md
+├── docs/API.md · docs/DESPLIEGUE.md · docs/MAPA_DEL_CODIGO.md (este archivo)
 ├── apps/
 │   ├── api/                Node + Express + SQLite (ESM)
 │   ├── erp/                React + Vite: erpj.cerice360.com
@@ -40,7 +40,10 @@ jerusalen-erp/
 | `servidor.js` | Punto de entrada: abre la base, carga la demo si está vacía y escucha en `PORT`. |
 | `app.js` | `crearApp(db)`: middlewares (seguridad, CSRF por JSON, sesión), rutas, archivos estáticos (`/` ERP, `/dueno/` y `adminj.*` panel) y errores. |
 | `config.js` | Lee el `.env` y las variables. `hoy()` devuelve la fecha de Bolivia o `FECHA_HOY`. |
-| `db.js` | `abrirBD()` en modo WAL y crea el esquema. `leerAjuste` y `guardarAjuste` (JSON). |
+| `db.js` | `abrirBD()` en modo WAL, crea el esquema y aplica las migraciones. `leerAjuste` y `guardarAjuste` (JSON). |
+| `migraciones.js` | Migraciones numeradas (`PRAGMA user_version`): tipo de cambio por documento y finanzas del dueño. Nunca borran datos. |
+| `tipoCambio.js` | Dólar paralelo y oficial: adaptador de fuente (`extraerValor`), caché de 1 hora, último valor si falla, carga manual. |
+| `rutas/finanzas.js` | Negocios, movimientos (crear, corregir, anular), resumen del panel del dueño y avisos en vivo (SSE). |
 | `esquema.sql` | **Todas las tablas** (sucursales, usuarios, sesiones, trabajadores, clientes, materiales, existencias, movimientos, planchas, plancha_cortes, plancha_historial, retazos, proformas, proforma_items, ventas, venta_items, pagos, proyectos, egresos, planillas, ajustes y bitacora). |
 | `auth.js` | Ingreso con clave y con PIN, sesiones, límite de intentos y los middlewares `exigir(modulo, accion)` y `filtroVendedor`. |
 | `permisos.js` | **Matriz rol × módulo.** Para dar o quitar acceso, se cambia aquí. |
@@ -92,8 +95,11 @@ Ver [`apps/dueno/README.md`](apps/dueno/README.md): `App.jsx` (PIN y panel), `ca
 | `reportes/src/planilla.js` | `antiguedad`, escala del bono de antigüedad, `lineaPlanilla`, `calcularPlanilla`. |
 | `reportes/src/reportes.js` | `rankingProductos`, `productoMasYMenosExitoso`, `ventasPorMes`, `ventasPorDiaSemana`, `indiceEstacional`, `tendencias`, `recomendacionCompra`, `conversionPorVendedor`, `mermasPor`, `produccionPorProducto`. |
 | `reportes/src/util.js` | Fechas en UTC, meses, `r2`. |
-| `ui/src/tema.css` | Variables mármol/oro, modo noche `[data-tema='noche']` y componentes base (botones, tarjetas, tablas, insignias, modal, gráficos). |
-| `ui/src/formatos.js` | `formatearBs`, `formatearNumero` (coma decimal), `formatearFecha`, `formatearMes`, `bsParaVoz`. |
+| `ui/src/tema.css` | Tema de la casa CERICE 360 (verde, crema, Inter desde `ui/src/fuentes/`), modo noche `[data-tema='noche']` y componentes base. |
+| `ui/src/marca.jsx` | Signo y nombre de Jerusalén SRL, isotipo de CERICE 360 y el pie «Hecho por CERICE 360 · Crece completo.» |
+| `ui/src/dona.jsx` | Gráfico de dona tocable (panel del dueño). |
+| `reportes/src/finanzas.js` | Frecuencias, equivalente mensual, cuánto cuenta cada movimiento en un mes, variación. |
+| `ui/src/formatos.js` | `formatearBs`, `formatearUSD`, `dinero()` (monto guardado en Bs mostrado en la moneda elegida, con el tipo de cambio del documento), `formatearNumero`, fechas y voz. |
 | `ui/src/graficos.jsx` | `Columnas` (1 o 2 series, tooltip y botón «Ver tabla») y `BarrasH`. Colores `--serie-1` y `--serie-2` validados para daltonismo. |
 | `matriz-corte/src/*` | `MatrizCorte.jsx`, `geometria.js` (validación usada también por la API), `dibujo.js` (canvas), `api.js`. |
 
@@ -106,7 +112,9 @@ Ver [`apps/dueno/README.md`](apps/dueno/README.md): `App.jsx` (PIN y panel), `ca
 | Cambiar la fórmula de costos o de la planilla | `packages/reportes/src/costos.js` y `planilla.js`, con sus pruebas en `packages/reportes/test`. |
 | Cambiar el diseño o los colores | `packages/ui/src/tema.css` (las variables de los dos modos). Si cambian los colores de las series, hay que validarlos. |
 | Cambiar el PDF | `apps/erp/src/pdf.js`. Los datos de la empresa se editan en Ajustes. |
-| Agregar un indicador al panel del dueño | `resumenDueno` en `apps/api/src/rutas/reportes.js`, la tarjeta en `apps/dueno/src/App.jsx`, el texto de voz en `calculos.js` y `datosDemo.js`. |
+| Agregar algo al panel del dueño | `resumenFinanzas` en `apps/api/src/rutas/finanzas.js`, la pieza en `apps/dueno/src/App.jsx`, la voz en `calculos.js` y `datosDemo.js`. |
+| Conectar la página del tipo de cambio | `TC_PARALELO_URL` / `TC_BCB_URL` (o Ajustes → Dólar). Si la respuesta tiene otra forma: el campo, o `extraerValor` en `apps/api/src/tipoCambio.js`. |
+| Agregar un negocio del dueño | Desde Finanzas del dueño → Negocios (no hace falta tocar código). |
 | Empezar con datos reales | Base nueva con `SEMBRAR_DEMO=0`, `ADMIN_EMAIL` y `ADMIN_CLAVE` (sin `FECHA_HOY`). Crea la sucursal y el administrador, sin la demo (ver `servidor.js`). |
 
 ## Convenciones

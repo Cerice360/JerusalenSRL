@@ -2,9 +2,21 @@ ESTADO: TERMINADO
 
 > Según `PEDIDO.md`, la primera línea pasará a ser exactamente `ESTADO: TERMINADO` cuando la sesión de infraestructura haga el commit en `Reqiudex/JerusalenSRL` y lo publique en erpj, adminj y jerusalen2.
 
-Fecha: 25-11-2026
+Fecha: 25-11-2026 · Rediseño CERICE 360: 30-11-2026 (rama `rediseno-cerice360`)
 
-## Etapas
+## Rediseño CERICE 360 (30-11-2026)
+
+| Tema | Estado |
+|---|---|
+| Quitar lo copiado de la demo de referencia (diseño, textos, datos) | ✅ (ver ANTI_PLAGIO.md en la entrega) |
+| Marca y estilo CERICE 360, modo claro y noche, celular y PC | ✅ |
+| USD y Bs, dólar paralelo y BCB, tipo de cambio guardado por documento | ✅ (falta la URL real de la fuente: se conecta por `.env` o Ajustes) |
+| Panel de finanzas del dueño (todos sus negocios) | ✅ |
+| Botón de Nain y avisos en vivo | ✅ |
+| Pruebas | ✅ `npm test` en verde |
+| Desplegar la rama en erpj/adminj | ⏳ Lo hace la sesión de infraestructura |
+
+## Etapas (versión B)
 
 | Etapa | Estado |
 |---|---|
