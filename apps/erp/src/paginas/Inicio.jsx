@@ -1,6 +1,6 @@
 // Hoy en el taller: cómo va el mes, la plata del dueño, lo que vence, lo último vendido y qué reponer.
 import { Columnas } from '@ui/graficos.jsx'
-import { dinero, dineroCorto, formatearFecha, formatearMes, formatearPorcentaje, formatearUnidad, formatearUSD, MESES } from '@ui/formatos.js'
+import { dinero, dineroCorto, formatearFecha, formatearMes, formatearPorcentaje, formatearUnidad, MESES, dineroDesdeUsd, textoTCResumen } from '@ui/formatos.js'
 import { Cargando, ErrorCarga, Estado, useApp, useDatos, usePuede } from '../componentes.jsx'
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -30,13 +30,14 @@ function PlataDelDueno() {
     <section className="tarjeta plata-dueno">
       <div className="tarjeta-cabecera"><h2>Plata de Don Emiliano · {MESES[Number(f.mes.slice(5)) - 1]}</h2><a href="#/finanzas">Movimientos</a></div>
       <div className="plata-fila">
-        <div><small>Entra</small><strong className="gana">{formatearUSD(t.ingresos, { entero: true })}</strong></div>
-        <div><small>Sale</small><strong className="gasta">{formatearUSD(t.gastos, { entero: true })}</strong></div>
-        <div><small>Le queda</small><strong>{formatearUSD(t.neta, { entero: true })}</strong></div>
+        <div><small>Entra</small><strong className="gana">{dineroDesdeUsd(t.ingresos)}</strong></div>
+        <div><small>Sale</small><strong className="gasta">{dineroDesdeUsd(t.gastos)}</strong></div>
+        <div><small>Le queda</small><strong>{dineroDesdeUsd(t.neta)}</strong></div>
       </div>
+      {textoTCResumen() ? <p className="suave nota-tc">{textoTCResumen()}</p> : null}
       <ul className="lista-simple">
         {f.negocios.map((n) => (
-          <li key={n.id}><span>{n.nombre}</span><span className="num">{formatearUSD(n.neta, { entero: true })}</span></li>
+          <li key={n.id}><span>{n.nombre}</span><span className="num">{dineroDesdeUsd(n.neta)}</span></li>
         ))}
       </ul>
       {f.ultimos?.length ? (
@@ -99,7 +100,7 @@ export default function Inicio() {
             {d.porVencer.length === 0 ? <li className="suave">No hay proformas abiertas.</li> : d.porVencer.map((p) => (
               <li key={p.id}>
                 <a href={`#/proformas/${p.id}`}>{p.cliente}<br /><small className="suave">{p.codigo} · {p.vendedor} · hasta el {formatearFecha(p.vence)}</small></a>
-                <span className="num">{dinero(p.total, { entero: true, tc: p.tc })}</span>
+                <span className="num">{dinero(p.total, { entero: true, tc: p.tc, tcTipo: p.tc_tipo })}</span>
               </li>
             ))}
           </ul>
@@ -110,7 +111,7 @@ export default function Inicio() {
             {d.ultimas.map((v) => (
               <li key={v.id}>
                 <a href={`#/ventas/${v.id}`}>{v.cliente}<br /><small className="suave">{v.codigo} · {formatearFecha(v.fecha)} · {v.vendedor}</small></a>
-                <span className="num">{dinero(v.total, { entero: true, tc: v.tc })}</span>
+                <span className="num">{dinero(v.total, { entero: true, tc: v.tc, tcTipo: v.tc_tipo })}</span>
               </li>
             ))}
           </ul>

@@ -2,7 +2,10 @@
 // Nain registra, corrige o anula con motivo (nunca se borra). Todo queda en la bitácora.
 import { useState } from 'react'
 import { FRECUENCIAS } from '@reportes/finanzas.js'
-import { formatearFecha, formatearMes, formatearMoneda, formatearTC, formatearUSD, sumarMes } from '@ui/formatos.js'
+import { dinero, dineroDesdeUsd, formatearFecha, formatearMes, formatearMoneda, formatearTC, formatearUSD, sumarMes, textoTCResumen } from '@ui/formatos.js'
+
+/** Monto en USD de un movimiento, en la moneda elegida: pasa a Bs con el tipo de cambio guardado en el movimiento. */
+const enVista = (usd, m) => (Number(m.tc) > 1 ? dinero(usd * m.tc, { tc: m.tc, tcTipo: m.tc_tipo }) : dineroDesdeUsd(usd, { entero: false }))
 import { api, consulta } from '../api.js'
 import { Cabecera, Campo, Cargando, Confirmar, ErrorCarga, Icono, Modal, Tabla, useAccion, useApp, useDatos, usePuede } from '../componentes.jsx'
 import { RegistrarMovimiento } from '../movimientos.jsx'
@@ -45,7 +48,7 @@ export default function Finanzas() {
     },
     { titulo: 'Cada cuánto', valor: (m) => FRECUENCIAS[m.frecuencia]?.nombre ?? m.frecuencia },
     { titulo: 'Monto', clase: 'num', valor: (m) => formatearMoneda(m.monto, m.moneda) },
-    { titulo: 'En dólares', clase: 'num', valor: (m) => (m.recurrente ? <span title={`${formatearUSD(m.monto_usd)} ${FRECUENCIAS[m.frecuencia].corto}`}>{formatearUSD(m.equivalente_mensual_usd)} <small className="suave">/ mes</small></span> : formatearUSD(m.monto_usd)) },
+    { titulo: 'Equivale', clase: 'num', valor: (m) => (m.recurrente ? <span title={`${formatearUSD(m.monto_usd)} ${FRECUENCIAS[m.frecuencia].corto}`}>{enVista(m.equivalente_mensual_usd, m)} <small className="suave">/ mes</small></span> : enVista(m.monto_usd, m)) },
     { titulo: 'Cargó', valor: (m) => <small>{m.creado_por_nombre ?? '—'}{m.editado_por_nombre ? ` · corrigió ${m.editado_por_nombre}` : ''}</small> },
     {
       titulo: '',
@@ -88,8 +91,8 @@ export default function Finanzas() {
       </div>
 
       <div className="rejilla" style={{ '--min': '200px', marginBottom: 14 }}>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Ingresos cargados a mano (por mes)</div><div className="kpi-valor">{formatearUSD(totales.ingreso)}</div></div>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Gastos cargados a mano (por mes)</div><div className="kpi-valor">{formatearUSD(totales.gasto)}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Ingresos cargados a mano (por mes)</div><div className="kpi-valor">{dineroDesdeUsd(totales.ingreso, { entero: false })}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Gastos cargados a mano (por mes)</div><div className="kpi-valor">{dineroDesdeUsd(totales.gasto, { entero: false })}</div>{textoTCResumen() ? <div className="kpi-detalle">{textoTCResumen()}</div> : null}</div>
         <div className="tarjeta kpi"><div className="kpi-etiqueta">Dólar para gastos · ingresos</div><div className="kpi-valor" style={{ fontSize: 20 }}>{formatearTC(tipoCambio?.tipos?.[tipoCambio?.usoCostos]?.valor)}</div>
           <div className="kpi-detalle">Costos: {tipoCambio?.usoCostos === 'oficial' ? 'oficial BCB' : 'paralelo'} · Precios: {tipoCambio?.usoPrecios === 'oficial' ? 'oficial BCB' : 'paralelo'}</div></div>
       </div>

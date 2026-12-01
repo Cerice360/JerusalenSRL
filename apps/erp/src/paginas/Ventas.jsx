@@ -51,8 +51,8 @@ function ListaVentas({ params }) {
             { titulo: 'Cliente', valor: (v) => v.cliente },
             { titulo: 'Vendedor', valor: (v) => v.vendedor },
             { titulo: 'Estado', valor: (v) => (v.estado === 'anulada' ? <Estado valor="anulada" /> : <Estado valor={v.estadoPago} />) },
-            { titulo: 'Total', num: true, valor: (v) => dinero(v.total, { tc: v.tc }) },
-            { titulo: 'Saldo', num: true, valor: (v) => (v.estado === 'anulada' ? '—' : v.saldo > 0 ? <strong>{dinero(v.saldo, { tc: v.tc })}</strong> : '0') },
+            { titulo: 'Total', num: true, valor: (v) => dinero(v.total, { tc: v.tc, tcTipo: v.tc_tipo }) },
+            { titulo: 'Saldo', num: true, valor: (v) => (v.estado === 'anulada' ? '—' : v.saldo > 0 ? <strong>{dinero(v.saldo, { tc: v.tc, tcTipo: v.tc_tipo })}</strong> : '0') },
           ]}
           pie={vigentes.length ? <tr><td colSpan={5}>{vigentes.length} ventas vigentes</td><td className="num">{dinero(vigentes.reduce((s, v) => s + v.total, 0))}</td><td className="num">{dinero(vigentes.reduce((s, v) => s + v.saldo, 0))}</td></tr> : null} />
       )}
@@ -127,10 +127,10 @@ function DetalleVenta({ id }) {
           </>
         } />
       <div className="rejilla" style={{ '--min': '180px' }}>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Total</div><div className="kpi-valor">{dinero(v.total, { tc: v.tc })}</div></div>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Pagado</div><div className="kpi-valor">{dinero(v.pagado, { tc: v.tc })}</div></div>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Saldo</div><div className="kpi-valor">{dinero(v.saldo, { tc: v.tc })}</div></div>
-        <div className="tarjeta kpi"><div className="kpi-etiqueta">Margen bruto</div><div className="kpi-valor">{dinero(v.total - v.costo, { tc: v.tc })}</div><div className="kpi-detalle">Costo de material {dinero(v.costo, { tc: v.tc })}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Total</div><div className="kpi-valor">{dinero(v.total, { tc: v.tc, tcTipo: v.tc_tipo })}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Pagado</div><div className="kpi-valor">{dinero(v.pagado, { tc: v.tc, tcTipo: v.tc_tipo })}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Saldo</div><div className="kpi-valor">{dinero(v.saldo, { tc: v.tc, tcTipo: v.tc_tipo })}</div></div>
+        <div className="tarjeta kpi"><div className="kpi-etiqueta">Margen bruto</div><div className="kpi-valor">{dinero(v.total - v.costo, { tc: v.tc, tcTipo: v.tc_tipo })}</div><div className="kpi-detalle">Costo de material {dinero(v.costo, { tc: v.tc, tcTipo: v.tc_tipo })}</div></div>
       </div>
       <div className="dos-columnas seccion">
         <section className="tarjeta">
@@ -138,8 +138,8 @@ function DetalleVenta({ id }) {
           <Tabla etiqueta="Ítems de la venta" filas={v.items} columnas={[
             { titulo: 'Descripción', valor: (i) => i.descripcion },
             { titulo: 'Cantidad', num: true, valor: (i) => `${formatearNumero(i.cantidad)} ${i.unidad === 'm2' ? 'm²' : i.unidad}` },
-            { titulo: 'Precio', num: true, valor: (i) => dinero(i.precio_unit, { tc: v.tc }) },
-            { titulo: 'Total', num: true, valor: (i) => dinero(i.total, { tc: v.tc }) },
+            { titulo: 'Precio', num: true, valor: (i) => dinero(i.precio_unit, { tc: v.tc, tcTipo: v.tc_tipo }) },
+            { titulo: 'Total', num: true, valor: (i) => dinero(i.total, { tc: v.tc, tcTipo: v.tc_tipo }) },
           ]} />
           {v.notas ? <p className="suave" style={{ whiteSpace: 'pre-line', marginTop: 12 }}>{v.notas}</p> : null}
         </section>
@@ -157,7 +157,7 @@ function DetalleVenta({ id }) {
             <h2>Pagos</h2>
             <ul className="lista-simple">
               {v.pagos.length === 0 ? <li className="suave">Sin pagos todavía.</li> : v.pagos.map((p) => (
-                <li key={p.id}><span>{formatearFecha(p.fecha)} · {METODOS[p.metodo]}{p.referencia ? <small className="suave"> · {p.referencia}</small> : null}</span><span className="num">{dinero(p.monto, { tc: p.tc })}</span></li>
+                <li key={p.id}><span>{formatearFecha(p.fecha)} · {METODOS[p.metodo]}{p.referencia ? <small className="suave"> · {p.referencia}</small> : null}</span><span className="num">{dinero(p.monto, { tc: p.tc, tcTipo: p.tc_tipo })}</span></li>
               ))}
             </ul>
           </section>
@@ -173,7 +173,7 @@ function DetalleVenta({ id }) {
             }}>Guardar pago</button>
           </>
         }>
-          <p>Saldo pendiente: <strong>{dinero(v.saldo, { tc: v.tc })}</strong> <small className="suave">({formatearBs(v.saldo)}: el pago se registra en bolivianos)</small></p>
+          <p>Saldo pendiente: <strong>{dinero(v.saldo, { tc: v.tc, tcTipo: v.tc_tipo })}</strong> <small className="suave">({formatearBs(v.saldo)}: el pago se registra en bolivianos)</small></p>
           <div className="formulario">
             <Campo etiqueta="Monto (Bs)" type="number" min="0.01" max={v.saldo} step="0.01" value={pago.monto} onChange={(e) => setPago({ ...pago, monto: e.target.value })} required />
             <Campo etiqueta="Forma de pago" como="select" value={pago.metodo} onChange={(e) => setPago({ ...pago, metodo: e.target.value })}>

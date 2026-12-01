@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Dona } from '@ui/dona.jsx'
 import { MarcaJerusalen, PieCerice } from '@ui/marca.jsx'
-import { formatearFecha, formatearMes, formatearNumero, MESES, sumarMes } from '@ui/formatos.js'
+import { configurarMoneda, formatearFecha, formatearMes, formatearNumero, MESES, sumarMes, textoEnVista, textoTCResumen } from '@ui/formatos.js'
+import { BotonMoneda, useMoneda } from '@ui/BotonMoneda.jsx'
 import MarmolFondo from '@ui/MarmolFondo.jsx'
 import { api } from './api.js'
 import { resumenDemo } from './datosDemo.js'
@@ -92,6 +93,7 @@ function Resultado({ f }) {
     <section className={`resultado ${positivo ? 'positivo' : 'negativo'}`} aria-label="Lo que le queda este mes">
       <p className="resultado-titulo">{positivo ? 'Este mes le quedan' : 'Este mes está perdiendo'}</p>
       <p className="resultado-monto">{plata(Math.abs(t.neta))}</p>
+      {textoTCResumen() ? <p className="nota-tc">{textoTCResumen()}</p> : null}
       {v ? (
         <p className={`resultado-variacion ${v.sube === true ? 'sube' : v.sube === false ? 'baja' : ''}`}>
           {v.sube != null ? <Icono d={v.sube ? I.sube : I.baja} /> : null} {v.texto}
@@ -139,11 +141,11 @@ function MejorPeor({ mp }) {
     <section className="mejor-peor" aria-label="Qué va mejor y qué va peor">
       <div className="mp-col mp-bien">
         <h2 className="titulo-seccion"><Icono d={I.sube} /> Lo que va bien</h2>
-        <ul>{mp.bien.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul>{mp.bien.map((t) => <li key={t}>{textoEnVista(t)}</li>)}</ul>
       </div>
       <div className="mp-col mp-mal">
         <h2 className="titulo-seccion"><Icono d={I.alerta} /> Para mirar</h2>
-        <ul>{mp.mal.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul>{mp.mal.map((t) => <li key={t}>{textoEnVista(t)}</li>)}</ul>
       </div>
     </section>
   )
@@ -170,9 +172,12 @@ export default function App() {
   const [fase, setFase] = useState('cargando') // cargando | pin | panel
   const [demo, setDemo] = useState(() => new URLSearchParams(location.search).has('demo'))
   const [usuario, setUsuario] = useState(null)
+  const [moneda, setMoneda] = useMoneda(usuario?.id ?? (demo ? 'demo' : null))
   const [mes, setMes] = useState(null)
   const [mesMax, setMesMax] = useState(hoyMes)
   const [datos, setDatos] = useState(null)
+  const tcDatos = datos?.tipoCambio
+  if (tcDatos?.tipos) configurarMoneda({ tcs: { oficial: tcDatos.tipos.oficial?.valor, paralelo: tcDatos.tipos.paralelo?.valor }, base: tcDatos.usoPrecios })
   const [error, setError] = useState('')
   const [errorPin, setErrorPin] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -350,6 +355,7 @@ export default function App() {
       <header className="cabecera">
         <MarcaJerusalen sub="Mis negocios" tamano={40} />
         <div className="cabecera-botones">
+          {datos ? <BotonMoneda modo={moneda} alCambiar={setMoneda} variante="simple" /> : null}
           {hayVoz && datos ? (
             <button type="button" className="boton-d" onClick={escuchar} aria-pressed={hablando}>
               <Icono d={hablando ? I.parar : I.altavoz} grande /> <span className="solo-ancho">{hablando ? 'Parar' : 'Escuchar'}</span>
@@ -416,7 +422,7 @@ export default function App() {
 
             <Negocios f={datos} alAbrir={(negocio, tipo) => setAbierto({ negocio, tipo })} />
             <MejorPeor mp={datos.mejorPeor} />
-            {!demo ? <DetalleMarmol mes={datos.mes} tc={datos.tipoCambio?.tipos?.[datos.tipoCambio.usoPrecios]?.valor} /> : null}
+            {!demo ? <DetalleMarmol mes={datos.mes} /> : null}
             <DolarDelDia tc={datos.tipoCambio} />
             <p className="actualizado">Números en dólares. Lo que se repite se cuenta como su parte de cada mes. Actualizado: {new Date(datos.actualizado).toLocaleString('es-BO', { dateStyle: 'long', timeStyle: 'short' })}.</p>
           </>

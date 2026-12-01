@@ -1,9 +1,10 @@
-// Armazón del ERP de Jerusalén SRL: sesión, menú según permisos, tema claro/noche, moneda (USD/Bs),
+// Armazón del ERP de Jerusalén SRL: sesión, menú según permisos, tema claro/noche, moneda (un botón: Bs → $ oficial → $ paralelo),
 // dólar del día, botón «Registrar ingreso / gasto» y avisos.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import MarmolFondo from '@ui/MarmolFondo.jsx'
 import { MarcaJerusalen, PieCerice } from '@ui/marca.jsx'
 import { configurarMoneda, formatearFecha, formatearNumero } from '@ui/formatos.js'
+import { BotonMoneda, useMoneda } from '@ui/BotonMoneda.jsx'
 import { api, configurarApi } from './api.js'
 import { Cargando, Contexto, Icono, useRuta } from './componentes.jsx'
 import { RegistrarMovimiento } from './movimientos.jsx'
@@ -38,13 +39,6 @@ const MODULOS = [
   { ruta: 'ajustes', nombre: 'Usuarios y ajustes', icono: 'ajustes', permiso: 'ajustes', Pagina: Ajustes, seccion: 'Plata y gente' },
 ]
 
-const leer = (clave, defecto) => {
-  try {
-    return localStorage.getItem(clave) || defecto
-  } catch {
-    return defecto
-  }
-}
 const guardar = (clave, valor) => {
   try {
     localStorage.setItem(clave, valor)
@@ -54,18 +48,11 @@ const guardar = (clave, valor) => {
 }
 
 /** Cajita del dólar del día: paralelo y oficial BCB, con fecha, fuente y aviso si está viejo. */
-function DolarHoy({ tc, moneda, setMoneda }) {
+function DolarHoy({ tc }) {
   if (!tc) return null
   return (
     <section className="dolar-hoy" aria-label="Dólar de hoy">
-      <div className="fila-entre">
-        <p className="dolar-titulo">Dólar hoy</p>
-        <div className="interruptor-moneda" role="group" aria-label="Ver montos en">
-          {['USD', 'Bs'].map((m) => (
-            <button key={m} type="button" aria-pressed={moneda === m} onClick={() => setMoneda(m)}>{m}</button>
-          ))}
-        </div>
-      </div>
+      <p className="dolar-titulo">Dólar hoy</p>
       {['paralelo', 'oficial'].map((t) => {
         const x = tc.tipos?.[t]
         if (!x) return null
@@ -91,7 +78,7 @@ export default function App() {
   const [registrar, setRegistrar] = useState(false)
   const [version, setVersion] = useState(0) // fuerza recarga de la página actual tras registrar
   const [tema, setTema] = useState(() => document.documentElement.dataset.tema || 'claro')
-  const [moneda, setMonedaEstado] = useState(() => leer('jerusalen-moneda', 'USD'))
+  const [moneda, setMoneda] = useMoneda(usuario?.id)
   const ruta = useRuta()
 
   const notificar = useCallback((texto, nivel = 'info') => {
@@ -101,7 +88,7 @@ export default function App() {
   }, [])
 
   const cargarTC = useCallback(() => api.get('/tipo-cambio').then((r) => {
-    configurarMoneda({ tc: r.tipos?.[r.usoPrecios]?.valor ?? null })
+    configurarMoneda({ tcs: { oficial: r.tipos?.oficial?.valor, paralelo: r.tipos?.paralelo?.valor }, base: r.usoPrecios })
     setTipoCambio(r)
     return r
   }).catch(() => null), [])
@@ -123,12 +110,6 @@ export default function App() {
     guardar('jerusalen-tema', tema)
   }, [tema])
 
-  const setMoneda = (m) => {
-    configurarMoneda({ moneda: m })
-    guardar('jerusalen-moneda', m)
-    setMonedaEstado(m)
-  }
-  configurarMoneda({ moneda })
 
   useEffect(() => setMenuAbierto(false), [ruta])
 
@@ -197,7 +178,7 @@ export default function App() {
               )
             })}
           </nav>
-          <DolarHoy tc={tipoCambio} moneda={moneda} setMoneda={setMoneda} />
+          <DolarHoy tc={tipoCambio} />
           <div className="lateral-pie">
             <div>
               <p className="usuario-nombre">{usuario.nombre}</p>
@@ -216,15 +197,13 @@ export default function App() {
         {menuAbierto ? <div className="velo" onClick={() => setMenuAbierto(false)} aria-hidden="true" /> : null}
         <div className="principal">
           <header className="barra-superior">
-            <button type="button" className="boton boton-icono" onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" aria-expanded={menuAbierto}>
+            <button type="button" className="boton boton-icono solo-movil" onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" aria-expanded={menuAbierto}>
               <Icono nombre="menu" />
             </button>
-            <MarcaJerusalen sub="" tamano={30} />
+            <MarcaJerusalen sub="" tamano={30} className="solo-movil" />
             <div className="fila" style={{ gap: 6 }}>
-              <div className="interruptor-moneda" role="group" aria-label="Ver montos en">
-                {['USD', 'Bs'].map((m) => <button key={m} type="button" aria-pressed={moneda === m} onClick={() => setMoneda(m)}>{m}</button>)}
-              </div>
-              <button type="button" className="boton boton-icono" onClick={() => setTema(tema === 'noche' ? 'claro' : 'noche')} aria-label="Cambiar tema">
+              <BotonMoneda modo={moneda} alCambiar={setMoneda} variante="texto" />
+              <button type="button" className="boton boton-icono solo-movil" onClick={() => setTema(tema === 'noche' ? 'claro' : 'noche')} aria-label="Cambiar tema">
                 <Icono nombre={tema === 'noche' ? 'sol' : 'luna'} />
               </button>
             </div>

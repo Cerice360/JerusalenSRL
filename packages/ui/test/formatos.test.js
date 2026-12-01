@@ -25,24 +25,67 @@ describe('formatos bolivianos', () => {
   })
 })
 
-describe('dinero en USD y Bs', () => {
-  it('formatos de dólar y tipo de cambio', async () => {
+describe('dinero en Bs, $ oficial y $ paralelo (un solo botón)', () => {
+  it('formatos de dólar y tipo de cambio con símbolo $', async () => {
     const f = await import('../src/formatos.js')
-    expect(f.formatearUSD(2000)).toBe('USD 2.000,00')
-    expect(f.formatearUSD(1234.5, { entero: true })).toBe('USD 1.235')
-    expect(f.formatearTC(9.5)).toBe('9,50 Bs por USD')
+    expect(f.formatearUSD(2000)).toBe('$ 2.000,00')
+    expect(f.formatearUSD(1234.5, { entero: true })).toBe('$ 1.235')
+    expect(f.formatearTC(9.5)).toBe('9,50 Bs por $')
     expect(f.usdParaVoz(6000)).toBe('6000 dólares')
   })
-  it('convierte con el tipo de cambio del documento y, si no hay, con el del día', async () => {
+  it('el botón da la vuelta: Bs → oficial → paralelo → Bs (y acepta el «USD» viejo)', async () => {
     const f = await import('../src/formatos.js')
-    f.configurarMoneda({ moneda: 'USD', tc: 10 })
-    expect(f.dinero(1000)).toBe('USD 100,00')
-    expect(f.dinero(960, { tc: 9.6 })).toBe('USD 100,00') // el histórico usa su propio tipo de cambio
-    expect(f.dineroOtro(960, { tc: 9.6 })).toBe('Bs 960,00')
-    f.configurarMoneda({ moneda: 'Bs' })
+    expect(f.siguienteModo('Bs')).toBe('oficial')
+    expect(f.siguienteModo('oficial')).toBe('paralelo')
+    expect(f.siguienteModo('paralelo')).toBe('Bs')
+    expect(f.modoValido('USD')).toBe('paralelo')
+    expect(f.modoValido('cualquiera')).toBe('Bs')
+  })
+  it('convierte bien en los 3 estados y el símbolo siempre dice qué moneda es', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ tcs: { oficial: 6.96, paralelo: 10 }, base: 'paralelo' })
+    f.configurarMoneda({ modo: 'Bs' })
     expect(f.dinero(1000)).toBe('Bs 1.000,00')
-    f.configurarMoneda({ moneda: 'USD', tc: null })
-    expect(f.dinero(1000)).toBe('Bs 1.000,00') // sin tipo de cambio no inventa dólares
-    f.configurarMoneda({ moneda: 'USD', tc: 10 })
+    expect(f.dineroDesdeUsd(100)).toBe('Bs 1.000')
+    expect(f.dineroOtro(1000)).toBe('$ 100,00')
+    f.configurarMoneda({ modo: 'oficial' })
+    expect(f.dinero(696)).toBe('$ 100,00')
+    expect(f.dineroDesdeUsd(100)).toBe('$ 144') // 100 $ paralelo = 1.000 Bs = 143,68 $ oficial
+    expect(f.dineroCorto(69600)).toBe('$ 10,0 mil')
+    f.configurarMoneda({ modo: 'paralelo' })
+    expect(f.dinero(1000)).toBe('$ 100,00')
+    expect(f.dineroDesdeUsd(100)).toBe('$ 100')
+    expect(f.dineroOtro(1000)).toBe('Bs 1.000,00')
+  })
+  it('el histórico usa el tipo de cambio guardado en su documento si es del mismo dólar', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ tcs: { oficial: 6.96, paralelo: 10 }, base: 'paralelo', modo: 'paralelo' })
+    expect(f.dinero(960, { tc: 9.6, tcTipo: 'paralelo' })).toBe('$ 100,00')
+    expect(f.dinero(960, { tc: 9.6 })).toBe('$ 100,00') // documento viejo sin tipo: se respeta su TC
+    f.configurarMoneda({ modo: 'oficial' })
+    expect(f.dinero(696, { tc: 9.6, tcTipo: 'paralelo' })).toBe('$ 100,00') // otro dólar: usa el oficial del día
+    f.configurarMoneda({ modo: 'Bs' })
+    expect(f.dinero(960, { tc: 9.6, tcTipo: 'paralelo' })).toBe('Bs 960,00')
+  })
+  it('resúmenes del mes: línea chica con el dólar del día', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ tcs: { oficial: 6.96, paralelo: 12.05 }, base: 'paralelo', modo: 'paralelo' })
+    expect(f.textoTCResumen()).toBe('a 12,05 Bs por $, paralelo de hoy')
+    f.configurarMoneda({ modo: 'oficial' })
+    expect(f.textoTCResumen()).toBe('a 6,96 Bs por $, oficial (BCB) de hoy')
+    f.configurarMoneda({ modo: 'Bs' })
+    expect(f.textoTCResumen()).toMatch(/^en Bs, con 12,05 Bs por \$/)
+  })
+  it('sin tipo de cambio no inventa dólares', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ tcs: { oficial: null, paralelo: null }, modo: 'oficial' })
+    expect(f.dinero(1000)).toBe('Bs 1.000,00')
+  })
+  it('los textos del servidor («USD 1.234») pasan a la moneda elegida', async () => {
+    const f = await import('../src/formatos.js')
+    f.configurarMoneda({ tcs: { oficial: 6.96, paralelo: 10 }, base: 'paralelo', modo: 'Bs' })
+    expect(f.textoEnVista('Ganadería es lo que más le deja: USD 1.234.')).toBe('Ganadería es lo que más le deja: Bs 12.340.')
+    f.configurarMoneda({ modo: 'paralelo' })
+    expect(f.textoEnVista('de USD 500 a USD 2.000')).toBe('de $ 500 a $ 2.000')
   })
 })

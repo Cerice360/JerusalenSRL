@@ -1,11 +1,11 @@
 // «El taller por dentro»: producción, merma, compras y vendedores de Jerusalén SRL (se abre con un botón).
 import { useEffect, useState } from 'react'
-import { formatearNumero, formatearUnidad, formatearUSD } from '@ui/formatos.js'
+import { dinero, formatearNumero, formatearUnidad } from '@ui/formatos.js'
 import { api } from './api.js'
 
 const nivelMerma = (pct) => (pct >= 12 ? { texto: 'Alta', clase: 'peligro' } : pct >= 8 ? { texto: 'Un poco alta', clase: 'alerta' } : { texto: 'Normal', clase: 'ok' })
 
-export function DetalleMarmol({ mes, tc }) {
+export function DetalleMarmol({ mes }) {
   const [abierto, setAbierto] = useState(false)
   const [d, setD] = useState(null)
   useEffect(() => {
@@ -16,7 +16,8 @@ export function DetalleMarmol({ mes, tc }) {
       vivo = false
     }
   }, [abierto, mes])
-  const usd = (bs) => (tc ? formatearUSD(bs / tc, { entero: true }) : `Bs ${formatearNumero(bs, 0)}`)
+  // Montos en Bs del taller, en la moneda elegida con el botón (dólar del día).
+  const usd = (bs) => dinero(bs, { entero: true })
   return (
     <section className="detalle-marmol" aria-label="El taller por dentro">
       <button type="button" className="boton-grande boton-abrir" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto}>

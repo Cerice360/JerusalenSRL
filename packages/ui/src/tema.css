@@ -273,3 +273,15 @@ path.g-serie-1, path.g-serie-2 { stroke: var(--superficie); stroke-width: 1; tra
 .dona-monto { font-weight: 700; font-variant-numeric: tabular-nums; }
 .dona-pct { color: var(--texto-2); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 @media (max-width: 640px) { .dona-cuerpo { grid-template-columns: 1fr; } .dona-svg { max-width: 210px; } }
+
+/* ── Botón único de moneda (Bs → $ oficial → $ paralelo) ── */
+.boton-moneda { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 44px; min-width: 56px; padding: 4px 14px; border: 2px solid var(--primario); border-radius: 14px; background: var(--primario); color: var(--primario-texto); font-family: var(--sans, inherit); cursor: pointer; line-height: 1; transition: background .15s, color .15s; }
+.boton-moneda:hover { filter: brightness(1.08); }
+.boton-moneda:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.boton-moneda.moneda-Bs { background: var(--superficie); color: var(--primario); }
+.boton-moneda .bm-simbolo { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.boton-moneda .bm-sub { font-size: 11px; font-weight: 600; margin-top: 2px; text-transform: lowercase; opacity: .92; }
+.boton-moneda .bm-texto { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.boton-moneda-simple { min-width: 64px; min-height: 52px; }
+.nota-tc { font-size: 12px; margin: 6px 0 0; }
+[data-tema='noche'] .boton-moneda.moneda-Bs { background: transparent; color: var(--texto); border-color: var(--borde-fuerte); }

@@ -23,7 +23,8 @@
 .usuario-nombre { margin: 0; color: var(--texto); font-weight: 600; font-size: 14px; }
 .usuario-rol { margin: 0; font-size: 12px; color: var(--texto-2); }
 .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.barra-superior { display: none; }
+.barra-superior { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: sticky; top: 0; z-index: 20; padding: 8px clamp(14px, 3vw, 32px); background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(6px); }
+.barra-superior .solo-movil { display: none; }
 .contenido { padding: clamp(14px, 3vw, 32px); max-width: 1440px; width: 100%; margin: 0 auto; outline: none; flex: 1; }
 .velo { position: fixed; inset: 0; background: rgba(8, 24, 14, .45); z-index: 25; }
 .boton-flotante { display: none; }
@@ -37,14 +38,12 @@
 .dolar-fila span small { color: var(--hoja); font-weight: 600; }
 .dolar-aviso { color: var(--alerta); display: flex; gap: 4px; align-items: flex-start; }
 .dolar-aviso .icono { width: 13px; height: 13px; margin-top: 1px; }
-.interruptor-moneda { display: inline-flex; border: 1px solid var(--borde-fuerte); border-radius: 999px; padding: 2px; background: var(--superficie); }
-.interruptor-moneda button { border: 0; background: none; color: var(--texto-2); font: 600 12px var(--sans); padding: 5px 10px; border-radius: 999px; cursor: pointer; min-height: 28px; }
-.interruptor-moneda button[aria-pressed='true'] { background: var(--primario); color: var(--primario-texto); }
 
 @media (max-width: 960px) {
   .lateral { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform .2s; box-shadow: 0 0 40px rgba(0, 0, 0, .3); }
   .lateral.abierto { transform: none; }
-  .barra-superior { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; z-index: 20; padding: 8px 12px; background: color-mix(in srgb, var(--superficie) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--borde); }
+  .barra-superior { justify-content: space-between; padding: 8px 12px; background: color-mix(in srgb, var(--superficie) 92%, transparent); border-bottom: 1px solid var(--borde); }
+  .barra-superior .solo-movil { display: inline-flex; }
   .barra-superior .marca-jerusalen-nombre { font-size: 15px; }
   .boton-flotante { display: inline-flex; position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 22; align-items: center; gap: 6px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--primario); color: var(--primario-texto); font: 600 15px var(--sans); box-shadow: 0 10px 28px -8px rgba(11, 74, 34, .55); cursor: pointer; }
   .contenido { padding-bottom: 90px; }

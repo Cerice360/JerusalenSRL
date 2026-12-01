@@ -20,9 +20,9 @@ export function formatearBs(n, { entero = false } = {}) {
   return `Bs ${formatearNumero(n, entero ? 0 : 2)}`
 }
 
-/** «USD 1.234,50». Con `entero` sin decimales: «USD 1.235». */
+/** «$ 1.234,50». Con `entero` sin decimales: «$ 1.235». */
 export function formatearUSD(n, { entero = false } = {}) {
-  return `USD ${formatearNumero(n, entero ? 0 : 2)}`
+  return `$ ${formatearNumero(n, entero ? 0 : 2)}`
 }
 
 /** Monto en la moneda indicada. */
@@ -30,49 +30,104 @@ export function formatearMoneda(n, moneda = 'USD', opciones = {}) {
   return moneda === 'USD' ? formatearUSD(n, opciones) : formatearBs(n, opciones)
 }
 
-/** Tipo de cambio: «9,51 Bs por USD» */
+/** Tipo de cambio: «9,51 Bs por $» */
 export function formatearTC(tc) {
-  return Number(tc) > 0 ? `${formatearNumero(tc, 2)} Bs por USD` : '—'
+  return Number(tc) > 0 ? `${formatearNumero(tc, 2)} Bs por $` : '—'
 }
 
-// ── Moneda en la que se muestran los montos del ERP ──
-// La pantalla elige USD o Bs. Para pasar de Bs a USD se usa el tipo de cambio del propio documento
-// (si se pasa `tc`) o, si no, el del día (el que se configuró con configurarMoneda).
-const vista = { moneda: 'USD', tc: null }
+// ── Moneda en la que se muestran los montos ──
+// Un solo botón cambia toda la app en ciclo: Bs → $ oficial (BCB) → $ paralelo → Bs.
+// Los montos del ERP se guardan en Bs. Para pasarlos a dólares se usa el tipo de cambio del propio
+// documento si es del mismo tipo (oficial o paralelo) que el elegido; si no, el del día.
+export const MODOS_MONEDA = ['Bs', 'oficial', 'paralelo']
+export const NOMBRE_MODO = { Bs: 'Bs', oficial: '$ oficial', paralelo: '$ paralelo' }
+const vista = { modo: 'paralelo', tcs: { oficial: null, paralelo: null }, base: 'paralelo' }
+const tcOk = (t) => (Number(t) > 0 ? Number(t) : null)
 
-export function configurarMoneda({ moneda, tc } = {}) {
-  if (moneda === 'USD' || moneda === 'Bs') vista.moneda = moneda
-  if (tc !== undefined) vista.tc = Number(tc) > 0 ? Number(tc) : null
+/** El modo que sigue al tocar el botón. */
+export const siguienteModo = (m) => MODOS_MONEDA[(MODOS_MONEDA.indexOf(m) + 1) % MODOS_MONEDA.length]
+/** Acepta modos viejos guardados («USD» → paralelo). */
+export const modoValido = (m) => (MODOS_MONEDA.includes(m) ? m : m === 'USD' ? 'paralelo' : 'Bs')
+
+/**
+ * - modo: 'Bs' | 'oficial' | 'paralelo' (también acepta moneda 'USD'/'Bs' por compatibilidad).
+ * - tcs: { oficial, paralelo } del día. `tc` solo: el del día del tipo `base`.
+ * - base: con qué dólar vienen calculados los montos que ya llegan en USD (panel del dueño).
+ */
+export function configurarMoneda({ modo, moneda, tc, tcs, base } = {}) {
+  if (modo !== undefined) vista.modo = modoValido(modo)
+  else if (moneda === 'Bs') vista.modo = 'Bs'
+  else if (moneda === 'USD' && vista.modo === 'Bs') vista.modo = vista.base
+  if (base === 'oficial' || base === 'paralelo') vista.base = base
+  if (tcs) vista.tcs = { oficial: tcOk(tcs.oficial), paralelo: tcOk(tcs.paralelo) }
+  if (tc !== undefined) vista.tcs = { ...vista.tcs, [vista.base]: tcOk(tc) }
 }
-export const monedaVista = () => vista.moneda
-export const tcVista = () => vista.tc
+export const modoVista = () => vista.modo
+export const monedaVista = () => (vista.modo === 'Bs' ? 'Bs' : 'USD')
+/** Tipo de cambio del día del dólar elegido (o null si se ve en Bs o no hay dato). */
+export const tcVista = () => (vista.modo === 'Bs' ? null : vista.tcs[vista.modo])
+export const tcDelDia = (tipo) => vista.tcs[tipo] ?? null
+
+/** Tipo de cambio que corresponde a un monto: el del documento si es del mismo dólar, si no el del día. */
+function tcPara(tc, tcTipo) {
+  if (vista.modo === 'Bs') return null
+  const doc = tcOk(tc)
+  if (doc && (!tcTipo || tcTipo === vista.modo)) return doc
+  return vista.tcs[vista.modo]
+}
 
 /** Convierte un monto en Bs a la moneda de la pantalla. */
-export function enMonedaVista(montoBs, tc = null) {
-  const t = Number(tc) > 0 ? Number(tc) : vista.tc
-  if (vista.moneda === 'USD' && t) return Number(montoBs) / t
-  return Number(montoBs)
+export function enMonedaVista(montoBs, tc = null, tcTipo = null) {
+  const t = tcPara(tc, tcTipo)
+  return t ? Number(montoBs) / t : Number(montoBs)
 }
 /** Moneda efectiva (si no hay tipo de cambio, se queda en Bs). */
-const monedaEfectiva = (tc) => (vista.moneda === 'USD' && (Number(tc) > 0 || vista.tc) ? 'USD' : 'Bs')
+const monedaEfectiva = (tc, tcTipo) => (tcPara(tc, tcTipo) ? 'USD' : 'Bs')
 
-/** Monto guardado en Bs, mostrado en la moneda elegida: «USD 1.234,50» o «Bs 8.580,00». */
-export function dinero(montoBs, { tc = null, entero = false } = {}) {
-  return formatearMoneda(enMonedaVista(montoBs, tc), monedaEfectiva(tc), { entero })
+/** Monto guardado en Bs, mostrado en la moneda elegida: «$ 1.234,50» o «Bs 8.580,00». */
+export function dinero(montoBs, { tc = null, tcTipo = null, entero = false } = {}) {
+  return formatearMoneda(enMonedaVista(montoBs, tc, tcTipo), monedaEfectiva(tc, tcTipo), { entero })
 }
 
 /** Versión corta para ejes de gráficos, en la moneda elegida. */
-export function dineroCorto(montoBs, { tc = null } = {}) {
-  const v = enMonedaVista(montoBs, tc)
-  const pre = monedaEfectiva(tc) === 'USD' ? 'USD' : 'Bs'
-  return formatearBsCorto(v).replace(/^Bs/, pre)
+export function dineroCorto(montoBs, { tc = null, tcTipo = null } = {}) {
+  const v = enMonedaVista(montoBs, tc, tcTipo)
+  return formatearBsCorto(v).replace(/^Bs/, monedaEfectiva(tc, tcTipo) === 'USD' ? '$' : 'Bs')
 }
 
-/** El otro valor, para mostrar debajo en chico: si se ve en USD devuelve «Bs …» y al revés. */
-export function dineroOtro(montoBs, { tc = null, entero = false } = {}) {
-  const t = Number(tc) > 0 ? Number(tc) : vista.tc
-  if (!t) return ''
-  return vista.moneda === 'USD' ? formatearBs(montoBs, { entero }) : formatearUSD(Number(montoBs) / t, { entero })
+/** El otro valor, para mostrar debajo en chico: si se ve en $ devuelve «Bs …»; si se ve en Bs, «$ …» (paralelo). */
+export function dineroOtro(montoBs, { tc = null, tcTipo = null, entero = false } = {}) {
+  if (vista.modo !== 'Bs') return tcPara(tc, tcTipo) ? formatearBs(montoBs, { entero }) : ''
+  const t = tcOk(tc) ?? vista.tcs[vista.base]
+  return t ? formatearUSD(Number(montoBs) / t, { entero }) : ''
+}
+
+/** Monto que ya viene en dólares (calculado con el dólar `base` del día), llevado a la moneda elegida. */
+export function usdAVista(usd, base = vista.base) {
+  const n = Number(usd) || 0
+  if (vista.modo === base) return { valor: n, moneda: 'USD' }
+  const tb = vista.tcs[base]
+  if (!tb) return { valor: n, moneda: 'USD' }
+  const bs = n * tb
+  if (vista.modo === 'Bs') return { valor: bs, moneda: 'Bs' }
+  const t = vista.tcs[vista.modo]
+  return t ? { valor: bs / t, moneda: 'USD' } : { valor: n, moneda: 'USD' }
+}
+
+/** Monto en USD mostrado en la moneda elegida: «$ 104» o «Bs 1.234». */
+export function dineroDesdeUsd(usd, { entero = true } = {}) {
+  const { valor, moneda } = usdAVista(usd)
+  return formatearMoneda(valor, moneda, { entero })
+}
+
+/** Línea chica para resúmenes del mes: «a 12,05 Bs por $, paralelo de hoy». Vacía si se ve en Bs. */
+export function textoTCResumen() {
+  if (vista.modo === 'Bs') {
+    const t = vista.tcs[vista.base]
+    return t ? `en Bs, con ${formatearNumero(t, 2)} Bs por $ (${vista.base} de hoy)` : ''
+  }
+  const t = vista.tcs[vista.modo]
+  return t ? `a ${formatearNumero(t, 2)} Bs por $, ${vista.modo === 'oficial' ? 'oficial (BCB)' : 'paralelo'} de hoy` : ''
 }
 
 /** Versión corta para gráficos: Bs 12,3 mil · Bs 1,2 M */
@@ -123,4 +178,9 @@ export function bsParaVoz(n) {
 /** Unidades legibles */
 export function formatearUnidad(u) {
   return { m2: 'm²', ml: 'm', unidad: 'unid.', servicio: 'serv.', bolsa: 'bolsas', planchas: 'planchas', kg: 'kg' }[u] ?? u ?? ''
+}
+
+/** Cambia los «USD 1.234» que vienen escritos en textos del servidor a la moneda elegida. */
+export function textoEnVista(texto) {
+  return String(texto ?? '').replace(/USD (−?\d{1,3}(?:\.\d{3})*(?:,\d+)?)/g, (_, n) => dineroDesdeUsd(Number(n.replace('−', '-').replace(/\./g, '').replace(',', '.'))))
 }

@@ -184,3 +184,4 @@ body { font-size: 20px; line-height: 1.45; }
   .resultado-partes strong { font-size: 22px; }
   .aviso-vivo p { font-size: 17px; }
 }
+.cabecera .boton-moneda { min-height: 54px; border-radius: 999px; min-width: 66px; }

@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import { configurarMoneda } from '@ui/formatos.js'
 import { itemsDesglose, plata, textoEquivalente, textoVariacion, textoVoz } from '../src/calculos.js'
 import { resumenDemo } from '../src/datosDemo.js'
 
 describe('panel de Don Emiliano', () => {
-  it('montos en dólares sin centavos', () => {
-    expect(plata(8471.26)).toBe('USD 8.471')
-    expect(plata(-350)).toBe('− USD 350')
+  it('montos sin centavos en la moneda del botón (Bs, $ oficial, $ paralelo)', () => {
+    configurarMoneda({ tcs: { oficial: 6.96, paralelo: 10 }, base: 'paralelo', modo: 'paralelo' })
+    expect(plata(8471.26)).toBe('$ 8.471')
+    expect(plata(-350)).toBe('− $ 350')
+    configurarMoneda({ modo: 'Bs' })
+    expect(plata(-350)).toBe('− Bs 3.500')
+    configurarMoneda({ modo: 'oficial' })
+    expect(plata(696)).toBe('$ 1.000')
+    configurarMoneda({ modo: 'paralelo' })
   })
   it('variación contra el mes anterior en palabras', () => {
     expect(textoVariacion(12.4, '2026-11')).toEqual({ texto: 'Sube 12 % frente a octubre', sube: true })
@@ -13,7 +20,7 @@ describe('panel de Don Emiliano', () => {
     expect(textoVariacion(null, '2026-11')).toBeNull()
   })
   it('equivalente mensual de lo que se repite con otra frecuencia', () => {
-    expect(textoEquivalente({ frecuencia: 'trimestral', montoOriginalUsd: 960, equivalenteMensual: 320 })).toBe('USD 960 cada 3 meses = USD 320 por mes')
+    expect(textoEquivalente({ frecuencia: 'trimestral', montoOriginalUsd: 960, equivalenteMensual: 320 })).toBe('$ 960 cada 3 meses = $ 320 por mes')
     expect(textoEquivalente({ frecuencia: 'mensual', montoOriginalUsd: 2000, equivalenteMensual: 2000 })).toBeNull()
     expect(textoEquivalente({ frecuencia: 'unico', montoOriginalUsd: 6000 })).toBeNull()
   })
@@ -26,5 +33,8 @@ describe('panel de Don Emiliano', () => {
     expect(g[0].monto).toBeGreaterThanOrEqual(g[g.length - 1].monto)
     expect(Math.round(g.reduce((s, x) => s + x.pct, 0))).toBe(100)
     expect(textoVoz(d)).toMatch(/^En noviembre entraron \d+ dólares y salieron \d+ dólares\./)
+    configurarMoneda({ modo: 'Bs' })
+    expect(textoVoz(d)).toMatch(/^En noviembre entraron \d+ bolivianos/)
+    configurarMoneda({ modo: 'paralelo' })
   })
 })
