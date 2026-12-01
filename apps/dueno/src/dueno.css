@@ -185,3 +185,11 @@ body { font-size: 20px; line-height: 1.45; }
   .aviso-vivo p { font-size: 17px; }
 }
 .cabecera .boton-moneda { min-height: 54px; border-radius: 999px; min-width: 66px; }
+/* Celular angosto: con el botón de moneda la cabecera no entra; queda solo el sello de la marca. */
+@media (max-width: 460px) {
+  .cabecera .marca-jerusalen > div { display: none; }
+  .cabecera-botones { gap: 6px; }
+  .cabecera .boton-d { min-height: 50px; padding: 0 12px; }
+  .cabecera .boton-icono-d { padding: 0; width: 50px; }
+  .cabecera .boton-moneda { min-height: 50px; min-width: 58px; padding: 4px 10px; }
+}
