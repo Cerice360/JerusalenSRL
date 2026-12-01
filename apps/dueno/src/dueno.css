@@ -193,3 +193,37 @@ body { font-size: 20px; line-height: 1.45; }
   .cabecera .boton-icono-d { padding: 0; width: 50px; }
   .cabecera .boton-moneda { min-height: 50px; min-width: 58px; padding: 4px 10px; }
 }
+
+/* Desglose del taller (dentro de «El taller por dentro») */
+/* Desglose (se abre al tocar) */
+.desglose-taller summary { cursor: pointer; min-height: 60px; display: flex; align-items: center; gap: 10px; font: 600 24px/1.2 var(--sans); list-style: none; }
+.desglose-taller summary::-webkit-details-marker { display: none; }
+.desglose-taller summary::before { content: '+'; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--primario); color: var(--primario-texto); font: 700 28px/1 var(--sans); }
+.desglose-taller[open] summary::before { content: '−'; }
+.desglose-taller[open] summary { margin-bottom: 8px; }
+.desg-pestanas, .desg-vistas { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.desg-pestanas button, .desg-vistas button { min-height: 56px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto); font: 600 19px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.desg-pestanas button { flex: 1 1 200px; justify-content: space-between; }
+.desg-pestanas button[aria-selected='true'], .desg-vistas button[aria-checked='true'] { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+.desg-lista { list-style: none; margin: 0; padding: 0; }
+.desg-lista > li { border-bottom: 1px solid var(--borde); }
+.desg-lista > li:last-child { border-bottom: 0; }
+.desg-fila { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 4px; background: none; border: 0; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.desg-fila:hover .desg-nombre { text-decoration: underline; text-decoration-color: var(--hoja); }
+.desg-nombre { font-weight: 600; font-size: 19px; overflow-wrap: anywhere; }
+.desg-nombre::after { content: ' ›'; color: var(--texto-2); }
+li.abierto .desg-nombre::after { content: ' ⌄'; }
+.desg-monto { font-weight: 600; font-size: 19px; }
+.desg-pista { height: 12px; background: var(--superficie-2); border-radius: 6px; overflow: hidden; align-self: center; }
+.desg-pista span { display: block; height: 100%; background: var(--serie-1); border-radius: 0 6px 6px 0; }
+.desg-pct { color: var(--texto-2); font-size: 16px; text-align: right; }
+.desg-detalle { padding: 4px 4px 16px; }
+.desg-sub { margin: 10px 0 6px; font-size: 16px; font-weight: 700; color: var(--texto-2); text-transform: uppercase; letter-spacing: .05em; }
+.desg-items, .desg-movs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.desg-items li { display: flex; justify-content: space-between; gap: 10px; font-size: 17px; padding: 8px 12px; border-radius: 10px; background: var(--superficie-2); }
+.desg-items small, .desg-movs small { color: var(--texto-2); }
+.desg-movs li { display: grid; grid-template-columns: 4.2em 1fr auto; gap: 10px; align-items: baseline; font-size: 16px; padding: 6px 0; border-bottom: 1px dashed var(--borde); }
+.dm-fecha { color: var(--texto-2); }
+.dm-texto { overflow-wrap: anywhere; }
+@media (max-width: 520px) { .desg-movs li { grid-template-columns: 1fr auto; } .dm-fecha { grid-column: 1 / -1; font-size: 14px; } }
+.desglose-taller { grid-column: 1 / -1; }

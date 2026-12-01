@@ -1,6 +1,7 @@
 // «El taller por dentro»: producción, merma, compras y vendedores de Jerusalén SRL (se abre con un botón).
 import { useEffect, useState } from 'react'
 import { dinero, formatearNumero, formatearUnidad } from '@ui/formatos.js'
+import { DesgloseTaller } from './DesgloseTaller.jsx'
 import { api } from './api.js'
 
 const nivelMerma = (pct) => (pct >= 12 ? { texto: 'Alta', clase: 'peligro' } : pct >= 8 ? { texto: 'Un poco alta', clase: 'alerta' } : { texto: 'Normal', clase: 'ok' })
@@ -59,6 +60,7 @@ export function DetalleMarmol({ mes }) {
               ))}
             </ul>
           </div>
+          <DesgloseTaller datos={d} />
         </div>
       )) : null}
     </section>
