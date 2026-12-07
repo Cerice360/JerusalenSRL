@@ -101,6 +101,14 @@ async function runTests() {
   const ant = calcularAntiguedad('2018-03-15', '2026-11-25');
   assert.strictEqual(ant.anios, 8, 'Antigüedad debe ser 8 años');
   assert.strictEqual(ant.pct_bono, 18, 'Porcentaje de bono para 8 años debe ser 18%');
+
+  const antSinCumplirDia = calcularAntiguedad('2024-11-30', '2026-11-25');
+  assert.strictEqual(antSinCumplirDia.anios, 1, 'Antes del día aniversario aún no cumple 2 años');
+  assert.strictEqual(antSinCumplirDia.meses, 11, 'Antigüedad previa al día aniversario debe ser 1 año y 11 meses');
+  assert.strictEqual(antSinCumplirDia.pct_bono, 0, 'Sin cumplir 2 años completos no aplica bono del 5%');
+
+  const antInicioMes = calcularAntiguedad('2024-11-01', '2026-11-25');
+  assert.strictEqual(antInicioMes.mesesTotales, 24, 'Fechas YYYY-MM-01 no deben desplazarse por zona horaria');
   console.log('  [OK] 3. Cálculo automático de antigüedad laboral');
 
   // 4. Pruebas de integración HTTP (Seed, Auth, Permisos, Conversión Proforma -> Venta, Matriz -> Retazos)
