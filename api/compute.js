@@ -156,14 +156,25 @@ function calcularMatrizCorte(ancho_cm = 300, alto_cm = 170, rectangulos = [], co
   };
 }
 
+function parseFechaISO(valor) {
+  const m = String(valor || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+  const dt = new Date(valor);
+  if (Number.isNaN(dt.getTime())) return null;
+  return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+}
+
 /**
  * 3. Antigüedad y Bono de Antigüedad (Bolivia)
  */
 function calcularAntiguedad(fecha_ingreso, hoy = HOY()) {
-  if (!fecha_ingreso) return { anios: 0, meses: 0, texto: 'Reciente', pct_bono: 0 };
-  const inicio = new Date(fecha_ingreso);
-  const fin = new Date(hoy);
-  let mesesTotales = (fin.getFullYear() - inicio.getFullYear()) * 12 + (fin.getMonth() - inicio.getMonth());
+  const inicio = fecha_ingreso ? parseFechaISO(fecha_ingreso) : null;
+  const fin = hoy ? parseFechaISO(hoy) : null;
+  if (!inicio || !fin) return { anios: 0, meses: 0, mesesTotales: 0, texto: 'Reciente', pct_bono: 0 };
+
+  let mesesTotales = (fin.y - inicio.y) * 12 + (fin.m - inicio.m);
+  const diasMesFin = new Date(Date.UTC(fin.y, fin.m, 0)).getUTCDate();
+  if (fin.d < Math.min(inicio.d, diasMesFin)) mesesTotales -= 1;
   if (mesesTotales < 0) mesesTotales = 0;
   const anios = Math.floor(mesesTotales / 12);
   const meses = mesesTotales % 12;
